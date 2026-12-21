@@ -1,0 +1,2153 @@
+<!doctype html>
+<html lang="en" data-theme="lake">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AquaNet</title>
+  <meta name="description" content="AquaNet is a solar-powered buoy designed to measure water quality. See every part in 3D, the plan and the cost.">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="assets/meta/icon.svg?v=2" type="image/svg+xml">
+  <link rel="icon" href="assets/meta/icon-32.png?v=2" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/meta/apple-touch-icon.png?v=2">
+  <!-- og:url and og:image must be the address the site is really on: change both when it moves -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="AquaNet">
+  <meta property="og:title" content="AquaNet">
+  <meta property="og:description" content="See every part in 3D, the plan and the cost.">
+  <meta property="og:url" content="https://cataragamihai.github.io/aquanet-website/">
+  <meta property="og:image" content="https://cataragamihai.github.io/aquanet-website/assets/meta/landing.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The AquaNet landing page: the orange buoy in front of the words This is AquaNet">
+  <meta name="twitter:card" content="summary_large_image">
+  <script>
+    document.documentElement.classList.add("js");
+    // the skeleton holds the scroll: if the page's script never arrives, let go and show the plain page
+    setTimeout(() => { if (!document.querySelector("body.live, body.playing")) document.documentElement.classList.remove("js"); }, 20000);
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400..700&family=Syne:wght@800&display=swap" rel="stylesheet">
+  <link rel="preload" as="image" href="assets/hero/skeleton.webp?v=3" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/hero/hero_lit.webp?v=e3b" fetchpriority="high">
+  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css" media="print" onload="this.media='all'">
+  <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+  <style>
+    :root {
+      --bg: #000000;
+      --fg: #e9edec;
+      --muted: #8d9694;
+      --accent: #14b8a6;
+      --font: "Schibsted Grotesk", system-ui, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+      --serif: "Instrument Serif", Georgia, serif;
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      --gut: clamp(16px, 6vw, 96px);
+    }
+    /* Colour themes for the inside of the buoy. The hero stays dark; the stage floods to --m-bg as
+       the buoy comes apart. --n-* is the section after it, so each theme reads as a palette. */
+    [data-theme="paper"] {
+      --m-bg: #eeeae0; --m-glow: #f7f4ec; --m-ink: #111412; --m-muted: rgba(17, 20, 18, 0.62);
+      --m-faint: rgba(17, 20, 18, 0.14); --m-accent: #0b5345; --m-tag: #111412; --m-tag-fg: #eeeae0;
+      --n-bg: #0b4a3f; --n-fg: #eeeae0; --n-muted: rgba(238, 234, 224, 0.66);
+    }
+    [data-theme="blueprint"] {
+      --m-bg: #1e37a9; --m-glow: #2541b6; --m-ink: #f4f6ff; --m-muted: rgba(244, 246, 255, 0.74);
+      --m-faint: rgba(244, 246, 255, 0.22); --m-accent: #ffd84d; --m-tag: #f4f6ff; --m-tag-fg: #1e37a9;
+      --n-bg: #0a1033; --n-fg: #f4f6ff; --n-muted: rgba(244, 246, 255, 0.62);
+    }
+    [data-theme="lake"] {
+      --m-bg: #062a25; --m-glow: #0f4a40; --m-ink: #ede8da; --m-muted: rgba(237, 232, 218, 0.7);
+      --m-faint: rgba(237, 232, 218, 0.16); --m-accent: #8ee6c4; --m-tag: #ede8da; --m-tag-fg: #062a25;
+      --n-bg: #eeeae0; --n-fg: #111412; --n-muted: rgba(17, 20, 18, 0.62);
+    }
+    @property --s { syntax: "<number>"; inherits: false; initial-value: 1; }   /* a pin's own scale (placePins) */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :focus-visible { outline: 2px solid var(--m-accent); outline-offset: 3px; border-radius: 4px; }
+    html, body { background: var(--bg); transition: background-color 500ms ease; }
+    body { color: var(--fg); font-family: var(--font); -webkit-font-smoothing: antialiased; }
+    button { font: inherit; color: inherit; }
+    /* the browser's bars and the overscroll take the colour of the part you're in */
+    body.flooded { --bg: var(--m-bg); } html:has(body.flooded) { background: var(--m-bg); }
+    body.on-plan { --bg: var(--n-bg); } html:has(body.on-plan) { background: var(--n-bg); }
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+    a, button, .stage { touch-action: manipulation; }
+
+    header {
+      position: fixed; inset: 0 0 auto 0; z-index: 30; height: 64px;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0 clamp(16px, 4vw, 48px); color: var(--fg); transition: color 0.4s ease, opacity 200ms ease, visibility 200ms;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font-weight: 600; font-size: 16px; letter-spacing: -0.01em; }
+    .brand svg { width: 22px; height: 22px; overflow: visible; transition: scale 500ms var(--ease-out); }
+    /* hover: the network folds up into a turning 3D mesh and unfolds back (the script draws .mesh) */
+    .mesh { opacity: 0; stroke: currentColor; stroke-width: 3.4; fill: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+    .mesh polygon { stroke: none; }
+    .brand.morph svg { scale: 1.45; } .brand.morph .mesh { opacity: 1; } .brand.morph use { opacity: 0; }
+    /* the same glass and the same stretching chip as the stop menu; it rests on the part of the page you're in */
+    header nav { position: relative; display: flex; height: 44px; padding: 5px; border-radius: 999px; font-size: 14.5px; font-weight: 500; letter-spacing: -0.01em;
+      background: linear-gradient(180deg, rgba(231, 235, 239, 0.14), rgba(231, 235, 239, 0.04)); box-shadow: inset 0 0 0 1px rgba(231, 235, 239, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+    header nav a { position: relative; display: flex; align-items: center; padding: 0 17px; border-radius: 999px; color: inherit; text-decoration: none; }
+    header nav .chip { position: absolute; top: 5px; bottom: 5px; left: var(--l, 5px); right: var(--r, 50%); border-radius: 999px; opacity: 0; background: rgba(231, 235, 239, 0.2); box-shadow: inset 0 0 0 1px rgba(231, 235, 239, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.14); transition: opacity 250ms ease-out, left 620ms var(--ease-out) 90ms, right 340ms var(--ease-out); }
+    header nav.back .chip { transition: opacity 250ms ease-out, left 340ms var(--ease-out), right 620ms var(--ease-out) 90ms; }
+    header nav.at .chip { opacity: 1; }
+    /* the way into the plan: the same squares as the first scroll, in the plan's colour, over the whole stage */
+    #sheet { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 20; pointer-events: none; }
+    #sheet.full { background: var(--n-bg); }
+    #plan.enter > * { animation: plan-in 800ms var(--ease-out) both; }
+    #plan.enter > :nth-child(2) { animation-delay: 90ms; } #plan.enter > :nth-child(3) { animation-delay: 150ms; } #plan.enter > :nth-child(n + 4) { animation-delay: 220ms; }
+    @keyframes plan-in { from { opacity: 0; transform: translateY(36px); } }
+    #plan:focus { outline: none; }   /* focus lands here from the nav link; the section is not a control */
+    body:is(.on-plan, .sheeting) header, body.on-plan .toc { opacity: 0; visibility: hidden; }   /* the light section has its own title */
+    body.flooded header { color: var(--m-ink); }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 10px; height: 46px; padding: 0 20px;
+      border: 0; border-radius: 999px; cursor: pointer; white-space: nowrap;
+      font: 500 15px/1 var(--font); background: var(--fg); color: #050707;
+      transition: transform 0.15s var(--ease), background-color 0.2s;
+    }
+    .btn:hover { background: #fff; }
+    .btn:active { transform: translateY(1px) scale(0.98); }
+    .btn:focus-visible, .press:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .btn i { transition: transform 0.3s var(--ease); }
+    .btn:hover i { transform: translateY(2px); }
+
+    /* One sticky stage: the hero, the explosion, then the tour stops. The scroll budget lives in
+       the script (ANCH); the section is tall enough to hold the last stop for a while. */
+    .explode { position: relative; height: 530vh; height: 540svh; }   /* the script sets the same from the stops: keep them equal, or a reload in the plan shifts */
+    .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+    /* the black under the squares. iPhone Safari paints the strips behind its bars with whatever full-width background touches
+       the screen's edge, so there it stops 8 px short and the page's own colour (--bg) reaches the bars */
+    .stage::before { content: ""; position: absolute; inset: 0; background: #000; }
+    @supports (-webkit-touch-callout: none) { .stage::before { inset: 8px 0; } }
+    #backdrop, #flood, #frames, #hero, .words { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    /* the product is always in front of THIS IS / AQUANET: the hero still (#hero) and the explosion
+       frames (#frames, plus its blurred copies) both sit above .words, so it never swaps sides mid-move */
+    #backdrop { z-index: 0; } #flood { z-index: 0; } .words { z-index: 1; } #frames { z-index: 2; display: block; } #hero { z-index: 3; display: block; }
+    #tiles { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; display: block; pointer-events: none; }
+    body.ready.intro #grid { opacity: 0; transition: none; }
+    /* depth of field: two blurred copies under the sharp frames canvas (blur in screen px, so it's the
+       same at every zoom); they overhang the screen by 24 px so their edges don't fade in */
+    #ffar, #fnear { position: absolute; z-index: 2; left: -24px; top: -24px; width: calc(100% + 48px); height: calc(100% + 48px); pointer-events: none; display: block; }
+    #ffar { filter: blur(4px); } #fnear { filter: blur(1.5px); }
+
+    #grid {
+      position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0;
+      transition: opacity 2.4s var(--ease) 0.6s;
+      -webkit-mask-image: radial-gradient(75% 85% at 50% 48%, #000 35%, transparent 100%);
+      mask-image: radial-gradient(75% 85% at 50% 48%, #000 35%, transparent 100%);
+    }
+    #hero { opacity: 0; transition: opacity 1s var(--ease); }
+    body.ready #grid, body.ready #hero { opacity: 1; }
+
+    /* the lights come on: a soft pool of light behind the product, plus the theme's texture */
+    /* the plain crossfade (?tx=fade); by default the colour comes in square by square (#tiles) */
+    #flood { opacity: 0; background: radial-gradient(55% 75% at var(--gx, 70%) 50%, var(--m-glow) 0%, var(--m-bg) 70%); }
+
+    .word, .word-pre { margin: 0; white-space: pre; font-family: "Syne", sans-serif; font-weight: 800; letter-spacing: -0.035em; line-height: 0.8; }
+    .word { position: absolute; left: 0; right: 0; top: var(--wy, 62%); translate: 0 -50%; display: flex; justify-content: center; font-size: var(--wfs, 15vw); }
+    .word-pre { position: absolute; left: var(--px, 5vw); top: var(--py, 50%); translate: 0 -100%; display: flex; font-size: var(--pfs, 4vw); }
+    :is(.word, .word-pre) span {
+      display: inline-block; padding: 0.06em 0;
+      background: linear-gradient(180deg, #e7ebef 0%, rgba(231, 235, 239, 0.6) 55%, rgba(231, 235, 239, 0.05) 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      opacity: 0.075;
+    }
+    :is(.word, .word-pre).on span { animation: ignite 1s linear forwards; animation-delay: calc(var(--i) * 55ms); }
+    @keyframes ignite { 0% { opacity: 0.075; } 14% { opacity: 0.8; } 24% { opacity: 0.2; } 40% { opacity: 0.95; } 52% { opacity: 0.55; } 70%, 100% { opacity: 1; } }
+
+    .press { position: absolute; z-index: 7; width: 48px; height: 48px; translate: -50% -50%; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
+    .rise { opacity: 0; transform: translateY(18px); transition: opacity 0.8s var(--ease), transform 0.9s var(--ease); transition-delay: 0.5s; }
+    body.ready .rise { opacity: 1; transform: none; }
+    .cta { position: absolute; z-index: 6; left: 20px; right: 20px; bottom: clamp(24px, 4.5vh, 48px); display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+    /* the call to action: arrives once the buoy is on, the arrow keeps nudging toward the scroll */
+    .cta-in { pointer-events: auto; opacity: 0; transform: translateY(16px) scale(0.97); filter: blur(6px); transition: opacity 0.6s var(--ease-out), transform 0.8s var(--ease-out), filter 0.6s var(--ease-out); }
+    body.cta-on .cta-in { opacity: 1; transform: none; filter: none; }
+    /* same light as THIS IS / AQUANET: a pale, half-transparent glass pill with gradient lettering */
+    .hop { position: relative; display: inline-block; animation: hop 3.6s var(--ease-out) 1.6s infinite; }
+    .hop::after { content: ""; position: absolute; inset: 0; border-radius: 999px; pointer-events: none; box-shadow: 0 0 0 1px rgba(231, 235, 239, 0.4); opacity: 0; animation: ring 3.6s var(--ease-out) 1.6s infinite; }
+    .go {
+      height: 54px; padding: 0 7px 0 24px; gap: 16px; font-size: 15.5px; font-weight: 500; letter-spacing: -0.01em; color: #e7ebef;
+      background: linear-gradient(180deg, rgba(231, 235, 239, 0.16), rgba(231, 235, 239, 0.05));
+      box-shadow: inset 0 0 0 1px rgba(231, 235, 239, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+      transition: transform 0.15s var(--ease), background-color 0.2s, box-shadow 0.2s;
+    }
+    .go .lbl { background: linear-gradient(180deg, #f2f5f7 0%, rgba(231, 235, 239, 0.72) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .go:hover { background: linear-gradient(180deg, rgba(231, 235, 239, 0.24), rgba(231, 235, 239, 0.08)); }
+    .go .chip { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: rgba(231, 235, 239, 0.14); box-shadow: inset 0 0 0 1px rgba(231, 235, 239, 0.18); color: #e7ebef; transition: background-color 0.2s ease, transform 0.2s var(--ease-out); }
+    .go .chip i { font-size: 17px; animation: nudge 3.6s var(--ease-out) 1.6s infinite; }
+    /* every few seconds: a little hop toward the scroll, the arrow dives, a ring breathes out */
+    @keyframes hop { 0%, 62%, 100% { transform: none; } 68% { transform: translateY(-4px); } 76% { transform: translateY(3px); } 84% { transform: translateY(-1px); } 90% { transform: none; } }
+    @keyframes ring { 0%, 64% { opacity: 0; transform: scale(1); } 68% { opacity: 1; transform: scale(1); } 96%, 100% { opacity: 0; transform: scale(1.18, 1.5); } }
+    @keyframes nudge { 0%, 64% { transform: translateY(0); opacity: 1; } 74% { transform: translateY(150%); opacity: 0; } 75% { transform: translateY(-150%); opacity: 0; } 86%, 100% { transform: translateY(0); opacity: 1; } }
+    @media (hover: hover) and (pointer: fine) { .go:hover .chip { transform: scale(1.06); background: rgba(231, 235, 239, 0.26); } }
+    .btn.go:hover i { transform: none; }
+
+    /* no script: the buoy as a plain picture. With it: the skeleton below */
+    #still { position: absolute; z-index: 3; left: 50%; top: calc((100svh - clamp(24px, 4.5vh, 48px)) / 2); translate: -50% -50%; height: 62svh; width: auto; max-width: 92vw; object-fit: contain; pointer-events: none; }
+    .js #still { display: none; }
+    /* nothing scrolls under the skeleton: a swipe before the script ran used to skip the landing */
+    html.js:not(:has(body:is(.playing, .live, .on-plan))) { overflow: hidden; }
+    .js body:not(.playing, .live, .on-plan) .stage { touch-action: none; }
+    /* the skeleton: only the buoy's shape, in grey squares, where the buoy will be (placeSkel), so the product itself is
+       first seen in the intro. The script beside #skel draws them: whole squares only, no outline, so the shape is a rough one. */
+    #skel { display: none; position: absolute; z-index: 3; left: var(--x, 50%); top: var(--y, calc(50svh - clamp(24px, 4.5vh, 48px) / 2)); translate: -50% -50%; width: var(--w, min(93.5vw, 75.5svh)); aspect-ratio: 1337 / 1150; pointer-events: none; }
+    .js #skel { display: block; }
+    @media (max-width: 720px) and (orientation: portrait) {
+      #skel { --mid: calc(50svh - clamp(24px, 4.5vh, 48px) / 2); top: var(--y, calc(var(--mid) - min(8svh, max(0px, var(--mid) - 38.4vw - 130px)))); }
+    }
+    #skel canvas { display: block; width: 100%; height: 100%; }
+    @keyframes sheen { from { background-position: 100% 0; } to { background-position: 0 0; } }
+    body:is(.playing, .live) #skel { visibility: hidden; transition: visibility 0s 600ms; }   /* once the squares have opened */
+    .js body:not(.live) .words { visibility: hidden; }
+    body:not(.cta-on) .cta :is(.hop, .hop::after, .chip i) { animation: none; }
+    /* pictures in the plan, until they're in */
+    #plan img.wait { background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--n-bg) 55%, transparent) 50%, transparent 70%) 0 0 / 300% 100% var(--n-dim); animation: sheen 1.7s ease-in-out infinite; }
+    html:not(.js) .explode { height: 100svh; }
+    html:not(.js) :is(.cta-in, .press, .toc, .slide, header [data-act]) { display: none; }
+
+    /* ---------- the tour: copy on the left, the product zooms on the right ---------- */
+    .copy { position: absolute; z-index: 5; left: var(--gut); top: 0; bottom: 0; width: min(34vw, 500px); color: var(--m-ink); pointer-events: none; }
+    .copy.wide { width: min(46vw, 720px); }
+    .slide { position: absolute; left: 0; right: 0; top: 50%; translate: 0 -50%; opacity: 0; visibility: hidden; transition: opacity 160ms ease-out, visibility 0s linear 160ms; }
+    .slide.on { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 360ms var(--ease-out) 120ms, visibility 0s; }
+    :is(.slide, .facts) > * { transform: translateY(14px); transition: transform 160ms ease-out; }
+    .slide.on > *, .slide.on .facts > * { transform: none; transition: transform 700ms var(--ease-out) calc(140ms + var(--i, 0) * 60ms); }
+
+    /* THE magic / HAPPENS / HERE : the hero's lockup, one floor down */
+    .hl { font-family: "Syne", sans-serif; font-weight: 800; text-transform: uppercase; letter-spacing: -0.035em; }
+    .head { --hfs: 96px; }   /* fitted to the column in layout() */
+    .hl { font-size: var(--hfs); line-height: 0.86; }
+    .line { display: block; overflow: hidden; padding: 0.24em 0.12em 0.3em 0; margin: -0.2em 0 -0.3em; }
+    .line > span { display: inline-block; transform: translateY(190%); transition: transform 200ms ease-out; }
+    .slide.on .line > span { transform: none; transition: transform 900ms var(--ease-out) calc(160ms + var(--i) * 90ms); }
+    .slide.head > * { transform: none; transition: none; }
+    em { font-family: var(--serif); font-style: italic; font-weight: 400; text-transform: none; letter-spacing: -0.01em; color: var(--m-accent); }
+    .hl em { font-size: 1.22em; line-height: 0; }
+    [data-theme="paper"] em { color: var(--m-accent); }
+    .head .lead { opacity: 0; transition: opacity 200ms ease-out; }
+    .slide.on:is(.head) .lead { opacity: 1; transition: opacity 400ms var(--ease-out) 150ms; }
+
+    .ttl:first-child { margin-top: 0 !important; }
+    .ttl { text-wrap: balance; margin-top: 18px; font-size: clamp(36px, 4.3vw, 64px); line-height: 0.98; font-weight: 600; letter-spacing: -0.04em; }
+    .ttl em { font-size: 1.12em; letter-spacing: -0.02em; }
+    .body { margin-top: 20px; max-width: 30em; font-size: 17px; line-height: 1.55; color: var(--m-muted); }
+
+    /* the tour's text: a title that fills the column, a lead in two tones, then facts shaped by the content */
+    .slide .ttl { font-size: clamp(44px, min(5.9vw, 10vh), 90px); line-height: 0.94; letter-spacing: -0.045em; }
+    .slide[data-stop="4"] .ttl { font-size: clamp(38px, min(5vw, 8.4vh), 80px); }   /* clear of the hull, which reaches further left here */
+    .lead { margin-top: 28px; max-width: 24em; font-size: clamp(19px, 1.6vw, 24px); line-height: 1.4; letter-spacing: -0.01em; text-wrap: balance; color: var(--m-muted); }
+    .lead b { font-weight: 500; color: var(--m-ink); }
+    .facts { list-style: none; margin-top: 32px; font-size: 16px; line-height: 1.4; }
+    .facts li { position: relative; display: grid; grid-template-columns: var(--term, 7.5em) 1fr; align-items: baseline; padding: 11px 0; }
+    .facts b { font-size: 17px; font-weight: 500; letter-spacing: -0.01em; }
+    .facts span { color: var(--m-muted); text-wrap: balance; }
+    .facts li::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--m-ink); opacity: 0.2; transform: scaleX(0); transform-origin: 0 50%; transition: transform 160ms ease-out; }
+    .slide.on .facts li::before { transform: none; transition: transform 900ms var(--ease-out) calc(200ms + var(--i) * 60ms); }
+    /* the route a reading takes: stops on a line, drawn downward */
+    .path li { padding: 7px 0 7px 28px; grid-template-columns: 6em 1fr; }
+    .path li::before { left: 4px; right: auto; top: 19px; width: 1px; height: 100%; opacity: 0.45; transform: scaleY(0); transform-origin: 50% 0; }
+    .path li:last-child::before { content: none; }
+    .path li::after { content: ""; position: absolute; left: 0; top: 14px; width: 9px; height: 9px; border-radius: 50%; background: var(--m-ink); }
+
+    .legend { list-style: none; margin-top: 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 7px 18px; font-size: 14px; line-height: 1.3; }
+    .legend li { display: flex; gap: 9px; align-items: center; }
+    .legend li span { color: var(--m-muted); }
+    :is(.legend, .facts) .n { flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font: 500 10.5px/1 var(--mono); background: var(--m-tag); color: var(--m-tag-fg); }
+    .legend, .facts .n { display: none; }   /* phones only: the tags name the parts on desktop */
+
+    /* pins on the product: a dot, a hairline and a tag; numbered badges on the core */
+    #pins { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+    #leaders { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+    #leaders line { stroke: var(--m-ink); stroke-width: 1; opacity: 0; transition: opacity 150ms ease-out; }
+    #leaders line.on { opacity: 0.6; transition: opacity 300ms var(--ease-out) var(--d); }
+    .dot, .tag { position: absolute; left: 0; top: 0; opacity: 0; --s: 0.9; transition: opacity 150ms ease-out, --s 150ms ease-out; }
+    :is(.dot, .tag).on { opacity: 1; --s: 1; transition: opacity 300ms var(--ease-out) var(--d), --s 350ms var(--ease-out) var(--d); }
+    .dot { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: var(--m-tag); box-shadow: 0 0 0 3px color-mix(in srgb, var(--m-bg) 70%, transparent), 0 0 0 4px var(--m-tag); }
+    .dot.num { width: 22px; height: 22px; margin: -11px 0 0 -11px; display: grid; place-items: center; font: 500 11px/1 var(--mono); color: var(--m-tag-fg); box-shadow: 0 0 0 2px color-mix(in srgb, var(--m-bg) 80%, transparent); pointer-events: auto; cursor: default; }
+    .tag { padding: 6px 9px; border-radius: 7px; background: var(--m-tag); color: var(--m-tag-fg); white-space: nowrap; font: 500 11.5px/1.25 var(--mono); letter-spacing: 0.03em; text-transform: uppercase; }
+    .tag small { display: block; font-size: 10.5px; opacity: 0.7; }
+    .tag .keep { text-transform: none; }
+    .tag.n { translate: -50% calc(-100% - 2px); transform-origin: 50% 100%; text-align: center; }
+    .tag.s { translate: -50% 2px; transform-origin: 50% 0; text-align: center; }
+    .tag.e { translate: 2px -50%; transform-origin: 0 50%; }
+    .tag.w { translate: calc(-100% - 2px) -50%; transform-origin: 100% 50%; }
+
+    /* stop index, bottom left */
+    .toc { position: absolute; z-index: 6; left: calc(var(--gut) - 7px); bottom: 26px; display: flex; height: 54px; padding: 7px; border-radius: 999px; opacity: 0; visibility: hidden; transform: translateY(12px) scale(0.97);
+      background: linear-gradient(180deg, rgba(231, 235, 239, 0.16), rgba(231, 235, 239, 0.05)); box-shadow: inset 0 0 0 1px rgba(231, 235, 239, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: opacity 200ms ease-out, transform 200ms ease-out, visibility 0s linear 200ms; }
+    .toc.on { opacity: 1; visibility: visible; transform: none; transition: opacity 400ms var(--ease-out) 300ms, transform 600ms var(--ease-out) 300ms, visibility 0s 300ms; }
+    /* its two edges move at different speeds, so it stretches toward the next stop and snaps shut */
+    .toc .chip { position: absolute; top: 7px; bottom: 7px; left: var(--l, 7px); right: var(--r, 50%); border-radius: 999px; background: rgba(231, 235, 239, 0.2); box-shadow: inset 0 0 0 1px rgba(231, 235, 239, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.14); transition: left 620ms var(--ease-out) 90ms, right 340ms var(--ease-out); }
+    .toc.back .chip { transition: left 340ms var(--ease-out), right 620ms var(--ease-out) 90ms; }
+    .toc .chip.hit::after { content: ""; position: absolute; inset: 0; border-radius: 999px; box-shadow: 0 0 0 1px rgba(231, 235, 239, 0.5); animation: toc-ring 700ms var(--ease-out) 380ms both; }
+    @keyframes toc-ring { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(1.14, 1.5); } }
+    .toc button { position: relative; border: 0; background: none; cursor: pointer; padding: 0 18px; border-radius: 999px; font: 500 15px/1 var(--font); letter-spacing: -0.01em; color: var(--m-muted); transition: color 250ms ease, transform 150ms var(--ease-out); }
+    .toc button:active { transform: scale(0.96); }
+    .toc button[aria-current="true"] { color: var(--m-ink); }
+    @media (hover: hover) and (pointer: fine) { .toc button:hover { color: var(--m-ink); } }
+
+    /* the next section: a colour block, Wispr-style rounded top */
+    .after { position: relative; z-index: 2; margin-top: -28px; border-radius: 28px 28px 0 0; background: var(--n-bg); color: var(--n-fg); padding: clamp(72px, 12vh, 140px) var(--gut) 80px; min-height: 80vh; }
+    .after .ttl { max-width: 12em; }
+    .after em { color: inherit; }
+    .after .body { color: var(--n-muted); }
+    .after .ttl.small { margin-top: clamp(64px, 10vh, 104px); max-width: none; font-size: clamp(26px, 2.6vw, 38px); }
+    .after { --n-line: color-mix(in srgb, var(--n-fg) 16%, transparent); --n-dim: color-mix(in srgb, var(--n-fg) 7%, var(--n-bg)); }
+    .after :focus-visible { outline-color: var(--n-fg); }
+    .pl-top { display: grid; grid-template-columns: 7fr 5fr; gap: clamp(32px, 6vw, 96px); align-items: end; }
+    .pl-state div { display: grid; grid-template-columns: 6em 1fr; gap: 12px; padding: 13px 0; border-top: 1px solid var(--n-line); font-size: 16px; line-height: 1.4; }
+    .pl-state dt { color: var(--n-muted); }
+    .pl-steps { list-style: none; margin-top: 30px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 0 20px; counter-reset: s; }
+    .pl-steps li { counter-increment: s; position: relative; padding-top: 22px; border-top: 1px solid var(--n-line); }
+    .pl-steps li::before { content: counter(s); position: absolute; top: -13px; left: 0; width: 25px; height: 25px; display: grid; place-items: center; border-radius: 50%; font: 500 12px/1 var(--mono); background: var(--n-bg); box-shadow: inset 0 0 0 1px var(--n-fg); }
+    .pl-steps li.next::before { background: var(--n-fg); color: var(--n-bg); }
+    .pl-steps b, .pl-boards b { display: block; font-weight: 600; font-size: 17px; line-height: 1.3; }
+    .pl-steps span, .pl-boards span { display: block; margin-top: 4px; font-size: 15px; line-height: 1.45; color: var(--n-muted); }
+    .pl-boards { margin-top: 28px; display: grid; grid-template-columns: 7fr 5fr; gap: clamp(20px, 3vw, 48px); align-items: start; }
+    .pl-boards img { display: block; width: 100%; height: clamp(180px, 22vw, 320px); object-fit: cover; border-radius: 14px; background: #101010; }
+    .pl-boards figcaption { margin-top: 14px; max-width: 34em; }
+    .pl-cost { width: 100%; margin-top: 26px; border-collapse: collapse; font-size: 16px; line-height: 1.35; }
+    .pl-cost :is(th, td) { padding: 14px 0; border-top: 1px solid var(--n-line); text-align: right; font-weight: 400; vertical-align: middle; }
+    .pl-cost th:first-child { text-align: left; }
+    .pl-cost thead th { border-top: 0; font-size: 14px; color: var(--n-muted); }
+    .pl-cost td { width: 24%; }
+    .pl-cost th > :is(img, span) { display: inline-block; vertical-align: middle; }
+    /* order of size: the sensor, its price, its name, what it does */
+    .pl-cost img { margin: 0 28px 0 calc(-1 * var(--gut)); width: calc(min(27vw, 380px) + var(--gut)); max-width: none; height: auto; }
+    /* each probe slides in from the edge of the screen when its row comes into view */
+    @media (prefers-reduced-motion: no-preference) {
+      .js .pl-cost img { transition: transform 1.1s var(--ease) var(--d, 0s); }
+      .js .pl-cost tr:not(.in) img { transform: translateX(-100%); }
+    }
+    .pl-cost tbody td b { font-size: clamp(24px, 2.2vw, 32px); line-height: 1.15; letter-spacing: -0.025em; }
+    .pl-cost :is(th > span > *, td > *) { display: block; } .pl-cost :is(th > span > span, td > span) { font-size: 14px; color: var(--n-muted); }
+    .pl-cost b { font-weight: 600; font-size: 17px; } .pl-cost i { font-style: normal; color: var(--n-muted); }
+    .pl-cost tfoot :is(th, td) { border-top: 2px solid var(--n-fg); font-weight: 600; font-size: 17px; }
+    .pl-cost tfoot b { font-size: clamp(22px, 2vw, 28px); letter-spacing: -0.02em; }
+    .pl-foot { margin-top: 14px; font-size: 14px; line-height: 1.5; color: var(--n-muted); }
+    @media (max-width: 1100px) { .pl-steps { grid-template-columns: repeat(3, 1fr); row-gap: 40px; } }
+
+    @media (max-width: 720px), (orientation: portrait) {
+      header nav [data-act] { display: none; }
+      .copy, .copy.wide { left: 16px; right: 16px; width: auto; top: 76px; bottom: auto; }
+      .slide { top: 0; translate: none; }
+      .ttl { margin-top: 12px; font-size: 32px; }
+      .body { margin-top: 12px; font-size: 14.5px; line-height: 1.5; }
+      .slide[data-stop] .ttl { font-size: clamp(30px, 9.6vw, 60px); line-height: 0.98; }
+      .lead { margin-top: 12px; font-size: 16px; }
+      .facts { margin-top: 12px; font-size: 14px; line-height: 1.3; }
+      .facts li { padding: 5px 0; }
+      .facts b { font-size: 14px; }
+      .slide[data-stop="4"] .facts li { grid-template-columns: 26px 7em 1fr; align-items: center; }
+      .path li { padding: 3px 0 3px 22px; }
+      .path li::before { top: 12px; }
+      .path li::after { top: 8px; }
+      .slide .cl-open-wrap { margin-top: 16px; }
+      .slide .legend { display: grid !important; margin-top: 12px; gap: 5px 12px; font-size: 12.5px; }
+      :is(.legend, .facts) .n { display: inline-grid; width: 18px; height: 18px; font-size: 10px; }
+      .cl-open-wrap { margin-top: 14px; }
+      .after .body { font-size: 16px; }
+      .pl-top, .pl-boards { grid-template-columns: 1fr; }
+      .pl-steps { grid-template-columns: 1fr; row-gap: 0; }
+      .pl-steps li { padding: 0 0 22px 42px; border-top: 0; }
+      .pl-steps li::before { top: 0; }
+      .pl-steps li:not(:last-child)::after { content: ""; position: absolute; left: 12px; top: 25px; bottom: 0; width: 1px; background: var(--n-line); }
+      .pl-cost tbody th { vertical-align: top; }
+      .pl-cost { font-size: 15px; }
+      .pl-cost td { width: 29%; padding-left: 10px; vertical-align: top; }
+      .pl-cost :is(th > span > span, td > span) { font-size: 13px; }
+      .toc { left: 16px; right: 16px; bottom: 20px; margin: auto; width: fit-content; }
+      :is(header nav, .toc, .go, .cl-bar, .cl-close) { -webkit-backdrop-filter: none; backdrop-filter: none; }   /* a blur over a moving canvas costs every frame */
+      .toc { background: color-mix(in srgb, var(--m-glow) 50%, var(--m-bg)); }
+    }
+    .slide[data-stop="2"] .facts .n { display: none; }   /* phones: its two rows are the legend */
+    /* phones: the picture gets the room. Each stop keeps its title, one line and the names of what you see;
+       what another stop or the plan says anyway stays on larger screens */
+    @media (max-width: 720px), (max-height: 500px) and (orientation: landscape) {
+      .lg-only, .slide[data-stop="2"] :is(.lead, .legend), .slide[data-stop="3"] .path, .slide[data-stop="4"] .facts span { display: none !important; }
+      .lead { font-size: 17px; line-height: 1.38; }
+      .slide .legend { font-size: 14px; gap: 8px 12px; margin-top: 16px; }
+      :is(.legend, .facts) .n, .slide[data-stop="2"] .facts .n { display: inline-grid; width: 20px; height: 20px; font-size: 11px; }
+      .legend li:last-child:nth-child(odd) { grid-column: span 2; }
+      .slide[data-stop="2"] .facts { margin-top: 16px; font-size: 15px; }
+      .slide[data-stop="2"] .facts li { grid-template-columns: 28px 4em 1fr; align-items: center; padding: 9px 0; }
+      .facts b { font-size: 15px; }
+      .slide[data-stop="4"] .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; margin-top: 16px; }
+      .slide[data-stop="4"] .facts li { grid-template-columns: 28px 1fr; padding: 0; }
+      .slide[data-stop="4"] .facts li::before { content: none; }
+    }
+    @media (max-width: 720px) {
+      header { height: 60px; }
+      .copy, .copy.wide { top: 72px; }
+      .slide[data-stop] .ttl { font-size: clamp(32px, 9.8vw, 60px); }
+      .toc { left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); width: auto; height: 52px; padding: 4px; }
+      .toc .chip { top: 4px; bottom: 4px; }
+      .toc button { flex: 1 1 auto; padding: 0; font-size: clamp(11px, 3.4vw, 15px); }
+      #ffar, #fnear { display: none; }
+      .after { padding: 64px 20px calc(56px + env(safe-area-inset-bottom)); }
+      .after .ttl.small { margin-top: 64px; }
+      .pl-state div { grid-template-columns: 4.5em 1fr; }
+      .pl-boards { gap: 32px; }
+      .pl-boards img { height: auto; aspect-ratio: 720 / 446; }
+      .pl-steps li { padding-bottom: 18px; }
+      .pl-steps li:last-child { padding-bottom: 0; }
+      .pl-cost, .pl-cost :is(tbody, tfoot) { display: block; }
+      .pl-cost thead { position: absolute; clip-path: inset(50%); }
+      .pl-cost tr { display: flex; flex-wrap: wrap; column-gap: 40px; padding: 24px 0 26px; border-top: 1px solid var(--n-line); }
+      .pl-cost tbody tr:first-child { border-top: 0; padding-top: 0; }
+      .pl-cost th { display: contents; }
+      .pl-cost :is(th, td) { padding: 0; border: 0; text-align: left; }
+      .pl-cost td { width: auto; }
+      .pl-cost td:has(> i) { display: none; }
+      /* the probe comes in from the edge of the screen */
+      .pl-cost img { flex: 0 0 calc(100% + 20px); width: calc(100% + 20px); margin: 0 0 18px -20px; }
+      .pl-cost tbody td b { font-size: 36px; line-height: 1; letter-spacing: -0.035em; }
+      .pl-cost td::after { content: attr(data-l); display: block; margin-top: 2px; font-size: 14px; color: var(--n-muted); }
+      .pl-cost td > b { margin-bottom: 6px; }
+      .pl-cost th > span { order: 1; flex: 0 0 100%; margin-top: 16px; }
+      .pl-cost th > span > b { font-size: 20px; letter-spacing: -0.015em; }
+      .pl-cost th > span > span { margin-top: 2px; font-size: 15px; }
+      .pl-cost tfoot tr { border-top: 2px solid var(--n-fg); padding: 20px 0 0; }
+      .pl-cost tfoot :is(th, td) { border: 0; }
+      .pl-cost tfoot th { display: block; flex: 0 0 100%; margin-bottom: 14px; font-size: 20px; }
+      .pl-cost tfoot td b { font-size: 28px; line-height: 1; }
+      .pl-cost tfoot td::after { font-weight: 400; }
+    }
+    /* sideways: the copy sits between the header and a slimmer stop menu, the picture beside it */
+    @media (max-height: 500px) and (orientation: landscape) and (min-width: 721px) {
+      header { height: 56px; }
+      .copy, .copy.wide { top: 60px; width: 40vw; }
+      .slide { top: 0; translate: none; }
+      .slide[data-stop] .ttl { font-size: clamp(26px, 8.6vh, 36px); line-height: 1; }
+      .slide .lead { margin-top: 10px; font-size: 15px; }
+      .slide .legend { display: grid; }
+      :is(.slide .legend, .slide[data-stop="2"] .facts, .slide[data-stop="4"] .facts) { margin-top: 10px; gap: 6px 12px; font-size: 13.5px; }
+      .slide[data-stop="2"] .facts li { padding: 6px 0; }
+      .slide .cl-open-wrap { margin-top: 12px; }
+      .toc { height: 48px; padding: 4px; bottom: max(8px, env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--m-glow) 50%, var(--m-bg)); }
+      .toc .chip { top: 4px; bottom: 4px; }
+      .toc button { padding: 0 14px; font-size: 14px; }
+      .cl-ui { grid-template-rows: 56px 1fr auto 8px; }
+      .cl-left { justify-content: flex-start; gap: 10px; }
+      .cl-head .ttl { margin-top: 0; font-size: 26px; }
+      .cl-caption:empty { display: none; }
+      .cl-back { margin-bottom: 8px; }
+      .cl-bar { background: color-mix(in srgb, var(--m-bg) 90%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #plan img.wait { animation: none; }
+      .rise, #hero, #grid, .cta-in { transition: none !important; filter: none !important; }
+      .go .chip i, .hop, .hop::after { animation: none; }
+      :is(.word, .word-pre).on span { animation: none; opacity: 1; }
+      .slide > *, .slide.on > *, .facts > *, .slide.on .facts > *, .facts li::before, .slide.on .facts li::before, .line > span, .slide.on .line > span { transform: none !important; transition: none !important; }
+      :is(.dot, .tag) { --s: 1 !important; }
+      .toc, .toc.on, .toc .chip { transition: none !important; }
+      header nav .chip { transition: none !important; }
+      .toc .chip::after, #plan.enter > * { animation: none !important; }
+      .brand svg { transition: none; }
+    }
+
+    /* ---------- closer look ---------- */
+    .cl-open-wrap { margin-top: 30px; }
+    .btn.cl-open { color: var(--m-ink); }
+    .btn.cl-open[aria-busy="true"] { cursor: progress; }
+    /* the cube comes apart like the buoy does: its three faces drift out along their own directions, hang, and click back */
+    .cube { width: 18px; height: 18px; overflow: visible; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+    .cube line { transform-box: fill-box; transform-origin: center; animation: cube-split 3.6s var(--ease-out) infinite; animation-delay: calc(1.6s + var(--k) * 28ms); }
+    @keyframes cube-split { 0%, 60%, 100% { transform: none; } 72%, 82% { transform: translate(var(--dx), var(--dy)) rotate(var(--r)); } 94% { transform: none; } }
+    /* hover holds it apart; translate/rotate stack on the loop's transform, so it eases back on leave */
+    .cube line { transition: translate 260ms var(--ease-out), rotate 260ms var(--ease-out); }
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+      .btn.cl-open:not([aria-busy="true"]):hover .cube line { animation: none; translate: var(--dx) var(--dy); rotate: var(--r); }
+    }
+    .btn.cl-open[aria-busy="true"] .cube { animation: spin 1.1s linear infinite; }
+    .btn.cl-open[aria-busy="true"] .cube line { animation: none; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    html.closer-open { overflow: hidden; }
+    .closer { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; color: var(--m-ink); overflow: hidden; font-family: var(--font); }
+    .closer::backdrop { background: transparent; }
+    .closer:focus, .closer:focus-visible { outline: none; }
+    .cl-bg { position: absolute; inset: 0; background: radial-gradient(62% 72% at 64% 46%, var(--m-glow) 0%, var(--m-bg) 72%); opacity: 0; transition: opacity 420ms var(--ease-out); }
+    .closer.in .cl-bg { opacity: 1; transition: opacity 700ms var(--ease-out); }
+    .cl-gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; filter: blur(3px); transition: opacity 380ms var(--ease-out), filter 380ms var(--ease-out); touch-action: none; outline: none; cursor: grab; }
+    .cl-gl:active { cursor: grabbing; }
+    .closer.live .cl-gl { opacity: 1; filter: blur(0); }
+    .closer.settled .cl-gl { filter: none; }   /* no filter pass while you drag */
+    /* once it has landed, the model never runs under the side column (desktop) or the parts (phones) */
+    .closer.settled .cl-gl { -webkit-mask-image: linear-gradient(90deg, transparent calc(var(--sx0, 30vw) + 8px), #000 calc(var(--sx0, 30vw) + 96px)); mask-image: linear-gradient(90deg, transparent calc(var(--sx0, 30vw) + 8px), #000 calc(var(--sx0, 30vw) + 96px)); }
+    .cl-gl:focus-visible { box-shadow: inset 0 0 0 2px var(--m-accent); }
+    .cl-still { display: none; }
+    .closer.no-gl .cl-gl { display: none; }
+    .closer.no-gl .cl-still { display: block; position: absolute; left: calc(var(--gut) + min(30vw, 420px)); right: 3vw; top: 12vh; width: auto; max-width: 64vw; height: 66vh; object-fit: contain; }
+    .closer.loading .cl-still { animation: cl-wait 1.6s ease-in-out infinite alternate; }
+    @keyframes cl-wait { from { opacity: 0.55; } }
+    .cl-tags { position: absolute; inset: 0; pointer-events: none; }
+    .closer.hold .cl-ui, .closer.hold .cl-tags { display: none; }
+    /* on the tour: the live board sits on the photo of the board, under the frames and their depth-of-field
+       blur copies (z 2, first in .stage), over the words, under the copy */
+    /* its fade is driven by the tour's render loop (--f3d, want3d), in step with the photo's board */
+    .stage > .cl-gl { z-index: 2; pointer-events: none; cursor: default; filter: none; transition: none; }
+    .stage > .cl-gl.on { opacity: var(--f3d, 1); }
+    /* the same fade as the stills under the header (drawFrames clears from --clr up) */
+    .stage > .cl-gl { -webkit-mask-image: linear-gradient(180deg, transparent calc(var(--clr, -50px) - 40px), #000 calc(var(--clr, -50px) + 10px)); mask-image: linear-gradient(180deg, transparent calc(var(--clr, -50px) - 40px), #000 calc(var(--clr, -50px) + 10px)); }
+    .cl-gl.instant { transition: none !important; }
+    .closer.hold .cl-close { opacity: 1; transform: none; }
+    .cl-tags .tag { opacity: 1; transition: none; }
+    .cl-tags .tag[hidden] { display: none; }
+
+    .cl-ui { position: absolute; inset: 0; display: grid; pointer-events: none;
+      grid-template-columns: var(--gut) min(28vw, 380px) 1fr clamp(16px, 3vw, 48px); grid-template-rows: 80px 1fr auto 28px; }
+    .cl-left { grid-column: 2; grid-row: 2 / 4; display: flex; flex-direction: column; justify-content: center; gap: 28px; min-height: 0; }
+    .cl-stage { grid-column: 3; grid-row: 2; }
+    .cl-dock { grid-column: 3; grid-row: 3; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .cl-ui > * > *, .cl-dock > *, .cl-close { opacity: 0; transform: translateY(8px); transition: opacity 150ms ease-out, transform 150ms ease-out; }
+    .closer.ready .cl-head { opacity: 1; transform: none; transition: opacity 420ms var(--ease-out), transform 520ms var(--ease-out); }
+    .closer.ready .cl-side { opacity: 1; transform: none; transition: opacity 420ms var(--ease-out) 60ms, transform 520ms var(--ease-out) 60ms; }
+    .closer.ready .cl-dock > * { opacity: 1; transform: none; transition: opacity 420ms var(--ease-out) 120ms, transform 520ms var(--ease-out) 120ms; }
+    .closer.ready .cl-close { opacity: 1; transform: none; transition: opacity 420ms var(--ease-out) 120ms, transform 520ms var(--ease-out) 120ms; }
+    .cl-head .ttl { margin-top: 14px; font-size: clamp(32px, 3.2vw, 48px); }
+    .cl-hint { margin-top: 12px; font: 500 11px/1.4 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--m-muted); }
+    .cl-side { pointer-events: auto; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; margin: -4px -14px; padding: 4px 14px; }   /* room for the buttons' own overhang and focus ring */
+
+    .cl-parts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; align-items: start; }
+    .cl-parts .cl-g { grid-column: span 2; margin: 14px 0 4px; font: 500 10.5px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--m-muted); }
+    .cl-parts .cl-g:first-child { margin-top: 0; }
+    .cl-parts ul { grid-column: span 2; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 16px; }
+    .cl-parts button { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 7px 10px; margin-left: -10px; border: 0; border-radius: 10px; background: transparent; text-align: left; cursor: pointer; transition: background-color 150ms ease, transform 120ms var(--ease-out); }
+    .cl-parts button b { font-weight: 500; font-size: 15px; line-height: 1.2; }
+    .cl-parts button span { font-size: 12.5px; line-height: 1.2; color: var(--m-muted); }
+    .cl-parts button:active { transform: scale(0.98); }
+    .cl-parts button[aria-current="true"] { background: color-mix(in srgb, var(--m-ink) 12%, transparent); }
+    @media (hover: hover) and (pointer: fine) { .cl-parts button:hover { background: color-mix(in srgb, var(--m-ink) 8%, transparent); } }
+    .closer :is(button, .cl-gl):focus-visible { outline: 2px solid var(--m-accent); outline-offset: 2px; }
+    .cl-parts button:focus-visible { outline-offset: 0 !important; }
+    .closer.has-detail .cl-parts { display: none; }
+
+    .cl-detail.swap > * { animation: cl-in 380ms var(--ease-out) both; animation-delay: calc(var(--k, 0) * 40ms); }
+    .cl-detail > :nth-child(2) { --k: 1; } .cl-detail > :nth-child(3) { --k: 2; } .cl-detail > :nth-child(4) { --k: 3; } .cl-detail > :nth-child(5) { --k: 4; } .cl-detail > :nth-child(6) { --k: 5; } .cl-detail > :nth-child(7) { --k: 5; }
+    @keyframes cl-in { from { opacity: 0; transform: translateY(8px); } }
+    .cl-back { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px 0 8px; margin: 0 0 22px -8px; border: 0; border-radius: 999px; background: transparent; cursor: pointer; font: 500 11px/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--m-muted); transition: color 150ms ease, background-color 150ms ease; }
+    @media (hover: hover) and (pointer: fine) { .cl-back:hover { color: var(--m-ink); background: color-mix(in srgb, var(--m-ink) 8%, transparent); } }
+    .cl-name { margin-top: 12px; font-size: clamp(30px, 2.8vw, 42px); line-height: 1; font-weight: 600; letter-spacing: -0.035em; }
+    .cl-name em { display: block; margin-top: 4px; font-size: 0.82em; letter-spacing: -0.01em; }
+    .cl-what { margin-top: 16px; max-width: 34em; font-size: 16px; line-height: 1.55; color: var(--m-muted); text-wrap: pretty; }
+    .cl-specs { margin-top: 22px; border-top: 1px solid var(--m-faint); }
+    .cl-specs div { display: grid; grid-template-columns: 9.5em 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--m-faint); }
+    .cl-specs dt { font: 500 11px/1.5 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--m-muted); }
+    .cl-specs dd { font-size: 14.5px; line-height: 1.4; }
+    .cl-link { margin-top: 16px; display: grid; grid-template-columns: 9.5em 1fr; gap: 12px; align-items: baseline; font-size: 14.5px; }
+    .cl-link span { font: 500 11px/1.5 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--m-muted); }
+    .cl-step { margin-top: 22px; display: flex; gap: 8px; }
+    .cl-step button { width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; cursor: pointer; background: color-mix(in srgb, var(--m-ink) 10%, transparent); box-shadow: inset 0 0 0 1px var(--m-faint); font-size: 16px; transition: background-color 150ms ease, transform 120ms var(--ease-out); }
+    .cl-step button:active { transform: scale(0.96); }
+    @media (hover: hover) and (pointer: fine) { .cl-step button:hover { background: color-mix(in srgb, var(--m-ink) 18%, transparent); } }
+
+    /* the view bar: a glass pill under the board */
+    .cl-bar { pointer-events: auto; display: flex; align-items: center; gap: 4px; padding: 5px; border-radius: 999px;
+      background: color-mix(in srgb, var(--m-bg) 55%, transparent); box-shadow: inset 0 0 0 1px var(--m-faint), 0 10px 30px -12px rgba(0, 0, 0, 0.5);
+      -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%); }
+    .cl-bar button { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; cursor: pointer; font: 500 14px/1 var(--font); color: var(--m-ink); transition: background-color 180ms ease, color 180ms ease, transform 120ms var(--ease-out); }
+    .cl-bar button i { font-size: 16px; }
+    .cl-bar button[data-act="reset"] { width: 40px; padding: 0; justify-content: center; color: var(--m-muted); }
+    .cl-bar button:active { transform: scale(0.97); }
+    .cl-bar button[aria-pressed="true"] { background: var(--m-ink); color: var(--m-bg); }
+    @media (hover: hover) and (pointer: fine) { .cl-bar button:not([aria-pressed="true"]):hover { background: color-mix(in srgb, var(--m-ink) 10%, transparent); color: var(--m-ink); } }
+    .cl-sep { width: 1px; height: 22px; margin: 0 4px; background: var(--m-faint); }
+    .cl-caption { min-height: 1.4em; max-width: 64ch; text-align: center; font: 500 11.5px/1.4 var(--mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--m-muted); }
+    .cl-state { grid-column: 3; grid-row: 3; justify-self: center; display: flex; flex-direction: column; align-items: center; gap: 14px; padding-bottom: 12px; pointer-events: auto; }
+    .cl-status { max-width: 40ch; text-align: center; font-size: 15px; line-height: 1.45; color: var(--m-ink); }
+    #clRetry[hidden] { display: none; }
+    .closer.ready .cl-state > * { opacity: 1; transform: none; }
+    .closer:not(.no-gl) .cl-state { display: none; }
+    .closer.no-gl .cl-hint { visibility: hidden; }
+    .cl-status:empty { display: none; }
+    .closer.no-gl .cl-dock { display: none; }
+
+    .cl-close { position: absolute; top: 14px; right: clamp(16px, 4vw, 48px); z-index: 2; display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 6px 0 16px; border: 0; border-radius: 999px; cursor: pointer;
+      font: 500 14px/1 var(--font); color: var(--m-ink); background: color-mix(in srgb, var(--m-ink) 10%, transparent); box-shadow: inset 0 0 0 1px var(--m-faint);
+      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+    .cl-close i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: color-mix(in srgb, var(--m-ink) 14%, transparent); font-size: 14px; transition: transform 200ms var(--ease-out); }
+    .closer.ready .cl-close:active { transform: scale(0.97); }
+    @media (hover: hover) and (pointer: fine) { .cl-close:hover i { transform: rotate(90deg); } }
+    .cl-tags .cl-hover, .cl-tags .cl-sig { pointer-events: none; }
+
+    /* phones: title, then the board, the view bar, and the parts below */
+    @media (max-width: 720px), (orientation: portrait) {
+      .cl-ui { grid-template-columns: 16px 1fr 16px; grid-template-rows: auto minmax(0, 38svh) auto minmax(0, 1fr); row-gap: 10px; }
+      .cl-left { display: contents; }
+      .cl-head { grid-column: 2; grid-row: 1; padding-top: 18px; padding-right: 92px; }
+      .cl-head .ttl { margin-top: 10px; font-size: 28px; }
+      .cl-hint { margin-top: 8px; }
+      .cl-stage { grid-column: 1 / -1; grid-row: 2; }
+      .cl-dock, .cl-state { grid-column: 2; grid-row: 3; gap: 8px; }
+      .cl-side { grid-column: 2; grid-row: 4; padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+      .cl-back { margin-bottom: 8px; }
+      .cl-bar { background: color-mix(in srgb, var(--m-bg) 90%, transparent); }
+      .cl-bar button { height: 38px; padding: 0 13px; font-size: 13.5px; gap: 6px; }
+      .cl-bar button[data-act="reset"] { width: 38px; }
+      .cl-caption { font-size: 10px; min-height: 2.8em; display: flex; align-items: flex-end; justify-content: center; }
+      .cl-parts { gap: 0 12px; }
+      .cl-parts button { padding: 8px 10px; }
+      .cl-name { font-size: 28px; }
+      .cl-what { font-size: 15px; }
+      .cl-close { top: 16px; right: 16px; }
+      .closer.settled .cl-gl { --cut: linear-gradient(180deg, transparent calc(var(--sy0, 100px) - 6px), #000 calc(var(--sy0, 100px) + 30px), #000 calc(var(--sy1, 60svh) - 24px), transparent calc(var(--sy1, 60svh) + 48px)); -webkit-mask-image: var(--cut); mask-image: var(--cut); }
+      .closer.no-gl .cl-still { left: 16px; right: 16px; top: 104px; max-width: none; width: calc(100% - 32px); height: 38svh; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .cl-ui > * > *, .cl-dock > *, .cl-close { transform: none !important; }
+      .cl-gl { filter: none !important; }
+      .cl-detail.swap > * { animation-name: cl-fade; }
+      @keyframes cl-fade { from { opacity: 0; } }
+      .btn.cl-open[aria-busy="true"] .cube, .cube line, .closer.loading .cl-still { animation: none; }
+    }
+    @media (prefers-reduced-transparency: reduce) {
+      .cl-bar, .cl-close { background: var(--m-bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
+    }
+
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="./" aria-label="AquaNet home">
+      <svg viewBox="17.2 17.6 107.3 101.9" aria-hidden="true"><use href="assets/hero/glyph.svg#g"></use><g class="mesh"></g></svg>
+      <span>AquaNet</span>
+    </a>
+    <nav aria-label="Page">
+      <span class="chip" aria-hidden="true"></span>
+      <a href="#inside" data-act="inside">How it works</a>
+      <a href="#plan">Plan and cost</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="explode" id="inside">
+      <div class="stage">
+        <div id="flood"></div>
+        <canvas id="tiles" aria-hidden="true"></canvas>
+        <div id="backdrop"><canvas id="grid"></canvas></div>
+        <canvas id="ffar" aria-hidden="true"></canvas>
+        <canvas id="fnear" aria-hidden="true"></canvas>
+        <canvas id="frames" aria-label="AQN-01 buoy disassembling as you scroll"></canvas>
+        <div class="words">
+          <div class="word-pre" id="wordPre" aria-hidden="true"></div>
+          <h1 class="word" id="word" aria-label="This is AquaNet"></h1>
+        </div>
+        <canvas id="hero" aria-hidden="true"></canvas>
+        <button class="press" id="press" type="button" aria-label="The buoy's push button: shows the latest readings"></button>
+
+        <img id="still" src="assets/hero/hero_lit.webp?v=e3b" width="1337" height="1150" alt="">
+        <div id="skel" role="progressbar" aria-label="Loading the buoy" aria-valuemin="0" aria-valuemax="100"><canvas></canvas></div>
+        <script>
+          // the loader, running before the page's own script arrives: squares fill the buoy's shape from the probes up as the
+          // files come in (--p), a liquid pattern keeps drifting through them, and at the end they close up from the middle
+          (() => {
+            const el = document.getElementById("skel"), c = el.firstChild, g = c.getContext("2d");
+            const still = matchMedia("(prefers-reduced-motion: reduce)").matches, hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+            const clamp = (v) => Math.max(0, Math.min(1, v));
+            // the liquid: slowly drifting 3D noise sets each square's size, an 8 x 8 dither breaks it into pixels (as PRapply's PixelBlast)
+            // both from small tables: this runs for some 1600 squares a frame while the page is loading
+            const rnd = Float32Array.from({ length: 4096 }, (_, i) => hash(i, 7)), h3 = (x, y, z) => rnd[(x * 37 + y * 719 + z * 1913) & 4095];
+            const mix = (a, b, k) => a + (b - a) * k, ease = (k) => k * k * k * (k * (k * 6 - 15) + 10);
+            const noise = (x, y, z) => {
+              const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), u = ease(x - i), v = ease(y - j);
+              const at = (n) => mix(mix(h3(i, j, n), h3(i + 1, j, n), u), mix(h3(i, j + 1, n), h3(i + 1, j + 1, n), u), v);
+              return mix(at(k), at(k + 1), ease(z - k));
+            };
+            const bayer2 = (x, y) => (Math.floor(x) / 2 + Math.floor(y) ** 2 * 0.75) % 1, bayer = Float32Array.from({ length: 64 }, (_, i) => { const x = i & 7, y = i >> 3; return (bayer2(x / 4, y / 4) * 0.25 + bayer2(x / 2, y / 2)) * 0.25 + bayer2(x, y); });
+            let shown = 0, last = 0, end = 0, ms = 0;   // ms: the ending's own clock, a long frame can't skip it ahead
+            // which squares exist: the ones at least 45% inside the buoy's outline (skeleton.webp, never shown itself)
+            const pic = new Image(); pic.src = "assets/hero/skeleton.webp?v=3";
+            let cells = null, key = "";
+            function pick(W, H, s, x0) {
+              const cols = Math.floor((W - x0) / s), rows = Math.floor(H / s), k = 6, o = document.createElement("canvas"), q = o.getContext("2d");
+              o.width = cols * k; o.height = rows * k;
+              q.drawImage(pic, -x0 / s * k, 0, W / s * k, H / s * k);
+              const px = q.getImageData(0, 0, o.width, o.height).data;
+              cells = [];
+              for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+                let sum = 0;
+                for (let b = 0; b < k; b++) for (let a = 0; a < k; a++) sum += px[4 * ((j * k + b) * o.width + i * k + a) + 3];
+                if (sum > 0.45 * 255 * k * k) cells.push([x0 + i * s, j * s]);
+              }
+            }
+            requestAnimationFrame(function draw(now) {
+              const w = el.clientWidth, h = el.clientHeight;
+              if (!w) return;
+              if (!end && document.body.matches(".playing, .live")) end = now;
+              if (end) ms += Math.min(34, now - last);
+              if (end && (still || ms > 440)) return g.clearRect(0, 0, c.width, c.height);
+              const d = Math.min(devicePixelRatio || 1, 3), W = Math.round(w * d), H = Math.round(h * d);
+              if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+              const p = +el.style.getPropertyValue("--p") || 0, t = still ? 0 : now / 1000;
+              const s = Math.round(Math.max(8.5, Math.min(11, w / 56)) * d), gap = Math.max(1, Math.round(d * 0.9)), x0 = Math.floor((W % s) / 2);   // whole screen pixels: crisp edges
+              shown = still ? p : shown + (p - shown) * (1 - Math.exp(-Math.min(0.1, (now - last) / 1000) * 3.5));
+              last = now;
+              g.clearRect(0, 0, W, H);
+              g.fillStyle = "#e7ebef";
+              if (pic.naturalWidth && key !== W + "/" + s) { key = W + "/" + s; pick(W, H, s, x0); }
+              for (const [x, y] of cells || []) {
+                const r = hash(x, y), up = 1 - y / H, u = x / W - 0.5, v = up - 0.55;
+                const swell = 0.035 * Math.sin(u * 9 + t * 1.7) + 0.02 * Math.sin(u * 17 - t * 2.3);           // the waterline rolls
+                const f = clamp((shown * 1.3 - up - swell - r * 0.05) / 0.2), fill = f * f * (3 - 2 * f);      // 0 empty, 1 full
+                const n = noise(u * 5 + 9, v * 5 - t * 0.35, t * 0.45) * 0.65 + noise(u * 10 + t * 0.3, v * 10 + 5, t * 0.6 + 7) * 0.35;
+                const m = clamp((n - 0.4 + 0.2 * (bayer[((x - x0) / s & 7) + ((y / s & 7) << 3)] - 0.5)) / 0.28), wave = m * m * (3 - 2 * m);
+                const edge = fill * (1 - fill) * 4 * (0.8 + 0.2 * Math.sin(t * 3 + r * 6));
+                let size = 0.36 + 0.64 * Math.max(fill * (0.62 + 0.38 * wave), 0.7 * wave), a = 0.15 + 0.13 * fill + 0.27 * wave + 0.3 * edge;
+                if (end) {   // they close up from the middle
+                  const k = clamp((ms - 260 * Math.hypot(u, v)) / 180);
+                  if (k === 1) continue;
+                  size *= 1 - k * k * (3 - 2 * k);
+                }
+                const q = size * (s - gap), o = (s - q) / 2;
+                g.globalAlpha = Math.min(1, a);
+                g.fillRect(x + (size === 1 ? gap >> 1 : o), y + (size === 1 ? gap >> 1 : o), q, q);
+              }
+              requestAnimationFrame(draw);
+            });
+          })();
+        </script>
+        <div class="cta">
+          <div class="cta-in">
+            <span class="hop"><button class="btn go" data-act="inside"><span class="lbl">Scroll to see what&#39;s inside</span><span class="chip" aria-hidden="true"><i class="ph ph-arrow-down"></i></span></button></span>
+          </div>
+        </div>
+
+        <canvas id="sheet" aria-hidden="true"></canvas>
+
+        <div id="pins"><svg id="leaders" aria-hidden="true"></svg></div>
+
+        <div class="copy" id="copy">
+          <article class="slide head" data-stop="0">
+            <h2 class="hl">
+              <span class="line"><span style="--i:0">The <em>magic</em></span></span>
+              <span class="line"><span style="--i:1">happens</span></span>
+              <span class="line"><span style="--i:2">here</span></span>
+            </h2>
+            <p class="lead"><b>AquaNet is a small buoy designed to float on a lake,</b> measure the water quality and send the results over the mobile network.</p>
+          </article>
+
+          <article class="slide" data-stop="1">
+            <h3 class="ttl" style="--i:1">Runs on solar power</h3>
+            <p class="lead" style="--i:2"><b>It needs no cable to the shore.</b> A 5 W panel on top will charge two batteries inside the buoy.</p>
+            <ol class="legend" style="--i:3">
+              <li><i class="n">1</i>5 W, 6 V poly panel</li>
+              <li><i class="n">2</i>4 × M3 stainless</li>
+              <li><i class="n">3</i>2-pin waterproof plug</li>
+            </ol>
+          </article>
+
+          <article class="slide" data-stop="2">
+            <h3 class="ttl" style="--i:1">Waterproof, and it talks <em>back</em></h3>
+            <p class="lead" style="--i:2"><b>The body is designed to keep the electronics dry.</b></p>
+            <ul class="facts" style="--term: 5em">
+              <li style="--i:3"><i class="n">1</i><b>Button</b><span>Shows the latest readings on the screen</span></li>
+              <li style="--i:4"><i class="n">2</i><b>Light</b><span>Turns red if something is wrong</span></li>
+              <li class="lg-only" style="--i:5"><b>Modem</b><span>Will send readings by mobile network</span></li>
+            </ul>
+            <ol class="legend" style="--i:6">
+              <li><i class="n">1</i>0.96" OLED, 128 × 64</li>
+              <li><i class="n">2</i>16 mm IP67 button</li>
+              <li><i class="n">3</i>Green / red status LED</li>
+            </ol>
+          </article>
+
+          <article class="slide" data-stop="3">
+            <h3 class="ttl" style="--i:1">One board connects everything</h3>
+            <p class="lead" style="--i:2"><b>Each module can be replaced on its own.</b></p>
+            <ol class="facts path">
+              <li style="--i:3"><b>Sensors</b><span>Plug in along the front edge</span></li>
+              <li style="--i:4"><b>Controller</b><span>Will read the sensors</span></li>
+              <li style="--i:5"><b>Modem</b><span>Will send the data</span></li>
+            </ol>
+            <p class="cl-open-wrap" style="--i:6"><button class="btn go cl-open" id="closerOpen" type="button"><span class="lbl">See the board in 3D</span><span class="chip" aria-hidden="true"><svg class="cube" viewBox="0 0 24 24"><line x1="12" y1="3.5" x2="19.4" y2="7.75" style="--dx:2.72px;--dy:-4.66px;--r:8deg;--k:0"/><line x1="19.4" y1="7.75" x2="19.4" y2="16.25" style="--dx:5.40px;--dy:0.00px;--r:-8deg;--k:2"/><line x1="19.4" y1="16.25" x2="12" y2="20.5" style="--dx:2.72px;--dy:4.66px;--r:8deg;--k:4"/><line x1="12" y1="20.5" x2="4.6" y2="16.25" style="--dx:-2.72px;--dy:4.66px;--r:-8deg;--k:6"/><line x1="4.6" y1="16.25" x2="4.6" y2="7.75" style="--dx:-5.40px;--dy:0.00px;--r:8deg;--k:7"/><line x1="4.6" y1="7.75" x2="12" y2="3.5" style="--dx:-2.72px;--dy:-4.66px;--r:-8deg;--k:8"/><line x1="12" y1="12" x2="4.6" y2="7.75" style="--dx:-2.50px;--dy:-1.44px;--r:5deg;--k:1"/><line x1="12" y1="12" x2="19.4" y2="7.75" style="--dx:2.50px;--dy:-1.44px;--r:-5deg;--k:3"/><line x1="12" y1="12" x2="12" y2="20.5" style="--dx:0.00px;--dy:2.88px;--r:5deg;--k:5"/></svg></span></button></p>
+          </article>
+
+          <article class="slide" data-stop="4">
+            <h3 class="ttl" style="--i:1">Five sensors in the water</h3>
+            <p class="lead" style="--i:2"><b>The first prototype starts with&nbsp;four.</b> Oxygen comes later.</p>
+            <ol class="facts">
+              <li style="--i:3"><i class="n">1</i><b>pH</b><span>How acidic the water is</span></li>
+              <li style="--i:4"><i class="n">2</i><b>Dissolved O₂</b><span>Whether fish can breathe in it</span></li>
+              <li style="--i:5"><i class="n">3</i><b>Conductivity</b><span>How much is dissolved in it</span></li>
+              <li style="--i:6"><i class="n">4</i><b>Turbidity</b><span>How cloudy it is</span></li>
+              <li style="--i:7"><i class="n">5</i><b>Temperature</b><span>Corrects the other readings</span></li>
+            </ol>
+          </article>
+
+        </div>
+
+        <nav class="toc" id="toc" aria-label="Inside the buoy">
+          <span class="chip" aria-hidden="true"></span>
+          <button type="button">Overview</button><button type="button">Solar</button><button type="button">Chassis</button><button type="button">Electronics</button><button type="button">Sensors</button>
+        </nav>
+      </div>
+    </section>
+
+    <section class="after" id="plan" tabindex="-1">
+      <div class="pl-top">
+        <div>
+          <h2 class="ttl">The plan and the cost</h2>
+          <p class="body">AquaNet is a low-cost buoy designed to stay on a lake and report on the water. The first version uses cheaper sensors to prove that it can measure, store and send data.</p>
+        </div>
+        <dl class="pl-state">
+          <div><dt>Done</dt><dd>3D design and circuit schematic</dd></div>
+          <div><dt>Next</dt><dd>Bench tests, one sensor at a time</dd></div>
+          <div><dt>Not yet</dt><dd>Water test, circuit board order, lake</dd></div>
+        </dl>
+      </div>
+
+      <h3 class="ttl small">Six steps to the lake</h3>
+      <ol class="pl-steps">
+        <li class="next"><b>Bench</b><span>Test and calibrate each sensor on its own</span></li>
+        <li><b>Modem</b><span>Test the LMT board for signal and power use</span></li>
+        <li><b>Bucket</b><span>Run all the sensors together in water</span></li>
+        <li><b>Power</b><span>Measure the current, then size the battery and panel</span></li>
+        <li><b>Circuit board</b><span>Order it once the modem is chosen</span></li>
+        <li><b>Lake</b><span>Float the first complete buoy</span></li>
+      </ol>
+
+      <h3 class="ttl small">One board could replace two</h3>
+      <div class="pl-boards">
+        <figure>
+          <img src="assets/plan/now.webp?v=2" width="1627" height="680" alt="The SIM800L modem and the ESP32 controller on the AquaNet board" loading="lazy" decoding="async">
+          <figcaption><b>Current design: ESP32 and SIM800L</b><span>Two modules. One reads the sensors, the other sends the data over 2G.</span></figcaption>
+        </figure>
+        <figure class="lmt">
+          <img src="assets/plan/lmt.webp?v=2" width="720" height="446" alt="The LMT IoT Shortcut module" loading="lazy" decoding="async">
+          <figcaption><b>Being considered: LMT IoT Shortcut</b><span>One module with its own processor, LTE-M, NB&#8209;IoT and GPS. The demo board has arrived. Testing it is step 2.</span></figcaption>
+        </figure>
+      </div>
+
+      <h3 class="ttl small">Sensors: now and later</h3>
+      <p class="body lg-only">The probes are the expensive part. Dissolved oxygen alone costs more than the whole first set.</p>
+      <table class="pl-cost">
+        <thead><tr><th scope="col">Sensor</th><th scope="col">First prototype</th><th scope="col">Added later</th></tr></thead>
+        <tbody>
+            <tr><th scope="row"><img src="assets/plan/temp.webp?v=3" width="810" height="204" alt="" loading="lazy" decoding="async"><span><b>Temperature</b><span>Needed to correct the others</span></span></th><td class="now" data-l="First prototype"><b>$7.50</b><span>DS18B20 kit</span></td><td class="later" data-l="Added later"><i aria-label='none'>–</i></td></tr>
+            <tr><th scope="row"><img src="assets/plan/turb.webp?v=3" width="810" height="204" alt="" loading="lazy" decoding="async"><span><b>Turbidity</b><span>How cloudy the water is</span></span></th><td class="now" data-l="First prototype"><b>$9.90</b><span>SEN0189</span></td><td class="later" data-l="Added later"><i aria-label='none'>–</i></td></tr>
+            <tr><th scope="row"><img src="assets/plan/ec.webp?v=3" width="810" height="204" alt="" loading="lazy" decoding="async"><span><b>Conductivity</b><span>How much is dissolved in it</span></span></th><td class="now" data-l="First prototype"><b>$69.90</b><span>DFR0300<i class='lg-only'>, lab grade</i></span></td><td class="later" data-l="Added later"><i aria-label='none'>–</i></td></tr>
+            <tr><th scope="row"><img src="assets/plan/ph.webp?v=3" width="810" height="204" alt="" loading="lazy" decoding="async"><span><b>pH</b><span>How acidic it is</span></span></th><td class="now" data-l="First prototype"><b>$39.50</b><span>SEN0161&#8209;V2<i class='lg-only'>, lab grade</i></span></td><td class="later" data-l="Added later"><b>$64.90</b><span>SEN0169&#8209;V2<i class='lg-only'>, industrial</i></span></td></tr>
+            <tr><th scope="row"><img src="assets/plan/do.webp?v=3" width="810" height="204" alt="" loading="lazy" decoding="async"><span><b>Dissolved oxygen</b><span>Whether fish can breathe</span></span></th><td class="now" data-l="First prototype"><i aria-label='none'>–</i></td><td class="later" data-l="Added later"><b>$169.00</b><span>SEN0237-A</span></td></tr>
+        </tbody>
+        <tfoot><tr><th scope="row">Sensors total</th><td class="now" data-l="First prototype"><b>$126.80</b></td><td class="later" data-l="Added later"><b>$233.90</b></td></tr></tfoot>
+      </table>
+      <p class="pl-foot">With the industrial pH probe in place of the first one, the full set of five costs $321.20. Electronics, chassis and circuit board are not included. DFRobot list prices for one of each, checked on 21 December 2026, before shipping and tax. Probe pictures are renders.</p>
+    </section>
+  </main>
+
+  <!-- Closer look: opened from the Core stop; assets/pcb/closer.js fills the parts and runs the 3D -->
+  <dialog class="closer" id="closer" aria-labelledby="clTitle">
+    <div class="cl-bg" aria-hidden="true"></div>
+    <canvas class="cl-gl" id="clGl" tabindex="0" role="img" aria-label="3D model of the AQN-01 carrier board. Drag or use the arrow keys to turn it; scroll or pinch to zoom."></canvas>
+    <img class="cl-still" src="assets/pcb/still.webp?v=2" alt="The AQN-01 carrier board with every module plugged in" loading="lazy" decoding="async">
+    <div class="cl-tags" id="clTags" aria-hidden="true"></div>
+    <div class="cl-ui">
+      <div class="cl-left">
+        <div class="cl-head">
+          <h2 class="ttl" id="clTitle">Part by part</h2>
+          <p class="cl-hint">Drag to turn · pick a part</p>
+        </div>
+        <div class="cl-side">
+          <nav class="cl-parts" id="clParts" aria-label="Parts on the board"></nav>
+          <section class="cl-detail" id="clDetail" aria-live="polite" hidden></section>
+        </div>
+      </div>
+      <div class="cl-stage" id="clStage" aria-hidden="true"></div>
+      <div class="cl-dock">
+        <p class="cl-caption" id="clCaption" aria-live="polite"></p>
+        <div class="cl-bar" id="clBar" role="toolbar" aria-label="Views of the board">
+          <button type="button" data-mode="lift" aria-pressed="false"><i class="ph ph-arrows-vertical" aria-hidden="true"></i>Lift</button>
+          <button type="button" data-mode="signal" aria-pressed="false"><i class="ph ph-lightning" aria-hidden="true"></i>Signal</button>
+          <button type="button" data-mode="xray" aria-pressed="false"><i class="ph ph-scan" aria-hidden="true"></i>X-ray</button>
+          <span class="cl-sep" aria-hidden="true"></span>
+          <button type="button" data-act="reset" aria-label="Reset the view"><i class="ph ph-arrow-counter-clockwise" aria-hidden="true"></i></button>
+        </div>
+      </div>
+      <div class="cl-state"><p class="cl-status" id="clStatus" role="status"></p><button class="btn" id="clRetry" type="button" hidden>Try again</button></div>
+    </div>
+    <button class="cl-close" id="clClose" type="button" aria-label="Close the closer look"><span>Close</span><i class="ph ph-x" aria-hidden="true"></i></button>
+  </dialog>
+
+  <script type="module">
+    import { createShapeGrid } from "./assets/magic/shapegrid.js";
+
+    // Same hero and explode engine as index.html, with the explode frames cut out of their black
+    // backdrop (assets/explorations/24_magic/build_alpha.py) so the stage can take a colour, and
+    // the 4K end keyframe (same cut) for the close-ups.
+    const LAB = "assets/magic";
+    document.documentElement.classList.add("js");
+    // a layout file that doesn't load: back to the plain page (the picture, the line and the plan), not a black screen
+    const getJson = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(`${u}: ${r.status}`); return r.json(); }).catch((e) => { document.documentElement.classList.remove("js"); throw e; });
+    const META = await getJson("assets/hero/hero.json?v=e3b");
+    const FRAME_COUNT = META.bbox.length, AR = 16 / 9;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+
+    const $ = (s) => document.querySelector(s);
+    const stage = $(".stage"), section = $(".explode");
+    const cv = $("#frames"), ctx = cv.getContext("2d");
+    const hv = $("#hero"), hctx = hv.getContext("2d");
+    const backdrop = $("#backdrop"), flood = $("#flood");
+    const words = $(".words"), word = $("#word"), wordPre = $("#wordPre");
+    const press = $("#press"), cta = $(".cta");
+    const skel = $("#skel");
+    const copy = $("#copy"), slides = [...document.querySelectorAll(".slide")];
+    const toc = $("#toc"), tocItems = [...toc.querySelectorAll("button")], tocChip = toc.querySelector(".chip");
+    let topChip = () => {};   // moves the top menu's chip; set with the menu below
+    const pinLayer = $("#pins"), leaders = $("#leaders");
+
+    let tilesLive = false;   // the colour change paints the grid's own squares (drawTiles), once laid out
+    const grid = createShapeGrid(document.getElementById("grid"), {
+      speed: 0.3, squareSize: 72, direction: reduce.matches ? "none" : "diagonal",
+      borderColor: "rgba(190, 200, 214, 0.075)", hoverFillColor: "rgba(190, 200, 214, 0.09)",
+      shape: "square", hoverTrailAmount: 5,
+      onFrame: () => { if (tilesLive) drawTiles(); },
+    });
+
+    const clamp01 = (x) => Math.min(1, Math.max(0, x));
+    const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const easeIO = (x) => (x < 0.5 ? 8 * x ** 4 : 1 - (-2 * x + 2) ** 4 / 2);   // strong in-out for camera moves
+    // Scroll budget in screen heights: the explosion runs from the very first scroll tick to END, the
+    // camera pulling back and travelling to the buoy's final spot at the same time (one move, no
+    // separate centre / explode / slide steps)
+    const END = 1.15, SCRUB = END;
+    const BUTTON = [0.4784, 0.3884];
+    const WORD_Y = 0.635;
+
+    // Scroll anchors in screen heights: the hero, the headline (end of the explosion), then one
+    // stop per screen-ish. A wheel notch anywhere between two anchors snaps to the next one.
+    const GAP = 0.75;
+    const ANCH = [0, END, END + GAP, END + 2 * GAP, END + 3 * GAP, END + 4 * GAP];
+
+    // Stops: what the camera frames, in end-keyframe fractions (the 4K end keyframe is 3840 x 2160)
+    const q = (r) => [r[0] / 3840, r[1] / 2160, r[2] / 3840, r[3] / 2160];
+    const LAST = META.bbox[FRAME_COUNT - 1];
+    const STOPS = [
+      { rect: LAST, dim: 0, wide: true },                    // the headline
+      { rect: q([1534, 32, 2272, 389]), dim: 0 },            // panel, screws, junction box (no blur)
+      { rect: q([1673, 371, 2038, 506]), dim: 0, hull: 1445 / 3840 },           // OLED, button, LED (blur off for now)
+      { rect: q([1520, 870, 2260, 1160]), dim: 0 },          // the carrier PCB, its own layer (blur off for now)
+      { rect: q([1604, 1786, 2211, 2146]), phone: q([1655, 1890, 2135, 2146]), dim: 0 },   // the five probes (no blur); phones go closer
+    ];
+    // The close-ups show each part smaller than its area allows: they're AI renders, so any mistake stays
+    // small. Desktop only (phones are small already); ?cu= overrides it to compare.
+    const CU_SCALE = Math.min(1, Math.max(0.3, parseFloat(new URLSearchParams(location.search).get("cu")) || 0.75));
+    // Pins, measured on assets/final/end_E3.png (4K px): `to` is the hairline to the tag, in 4K px.
+    // Phones get numbered badges that match the legend instead of tags (`off`: css px beside the part it would cover). The core has none: its parts
+    // live in the closer look (assets/pcb/closer.js). E3 has no deck socket, so that one has no pin.
+    const PINS = {
+      1: [
+        { at: [1760, 140], to: [0, -135], side: "n", t: "5 W · 6 V poly panel" },
+        { at: [2193, 40], to: [0, -36], side: "n", t: "4 × M3 stainless" },
+        { at: [1882, 223], to: [180, 0], side: "e", t: "2-pin waterproof plug" },
+      ],
+      2: [
+        { at: [1716, 409], phone: false, to: [0, -35], side: "n", t: '0.96" OLED · 128 × 64' },
+        { at: [1886, 439], off: [0, 36], to: [0, 55], side: "s", t: "16 mm IP67 button" },
+        { at: [1973, 443], off: [0, 30], to: [0, -126], side: "n", t: "Status LED · green / red" },
+      ],
+      4: [
+        { at: [1724, 2110], t: '<span class="keep">pH</span>', sub: "SEN0169-V2" },
+        { at: [1804, 2100], t: "Dissolved O₂", sub: "SEN0237-A" },
+        { at: [1888, 2105], t: "Conductivity", sub: "DFR0300" },
+        { at: [1976, 2010], t: "Turbidity", sub: "SEN0189" },
+        { at: [2062, 1990], t: "Temperature", sub: "DS18B20" },
+      ].map((p, i) => ({ ...p, to: [0, 2138 - p.at[1]], side: "s", drop: i % 2 ? 46 : 0 })),   // two rows: the probes sit too close for five tags side by side
+    };
+
+    const loadImg = (src) => new Promise((res) => { const i = new Image(); i.decoding = "async"; i.onload = i.onerror = () => res(i); i.src = src; });
+    const ok = (img) => img && img.complete && img.naturalWidth;
+    const [heroImg, oledOff, ledOff] = await Promise.all(["hero_lit", "oled_off", "led_off"].map((n) => loadImg(`assets/hero/${n}.webp?v=e3b`)));
+
+    // Close-ups: the whole exploded product upscaled 2.56x (three ByteDance 4K upscales stitched in
+    // the gaps between parts, closeups/build_column.py), so every part stays sharp at every stop.
+    // face_lit is the OLED + LED switched on.
+    const CU = await getJson(`${LAB}/closeups/closeups.json?v=e3b`);
+    const hi = {};
+    function loadCloseups() {
+      // held as ImageBitmaps: decoded once at full size, so no zoom level makes the browser decode again
+      const got = (img, n) => ok(img) && createImageBitmap(img).then((bm) => { hi[n] = bm; framesKey = ""; requestRender(); scheduleWarm(); }, () => { hi[n] = img; });
+      // phones get a 70% column, which covers a 3x screen: the full one decodes to ~90 MB
+      return Promise.all([
+        loadImg(`${LAB}/closeups/${portrait ? "end_hi_ph" : "end_hi"}.webp?v=e3c`).then((img) => got(img, "col")),
+        loadImg(`${LAB}/closeups/face_lit.webp?v=e3b`).then((img) => got(img, "face_lit")),
+      ]);
+    }
+
+    // ---------- camera ----------
+    // A pose puts frame point (u, v) at screen point (sx, sy) with the frame W css px wide.
+    let vw = 0, vh = 0, dpr = 1, portrait = false, phone = false, short = false, heroPose = null;
+
+    function fitW(b, box) {
+      const bw = b[2] - b[0], bh = (b[3] - b[1]) / AR;
+      return Math.min((box[2] - box[0]) / bw, (box[3] - box[1]) / bh);
+    }
+    const mixBox = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
+
+    function layout() {
+      vw = stage.clientWidth; vh = stage.clientHeight;
+      phone = vw <= 720;
+      portrait = vw < vh || phone;
+      short = !portrait && vh <= 500;   // a phone held sideways
+      dpr = Math.min(window.devicePixelRatio || 1, phone ? 3 : 2);
+      const top = cta.offsetTop;
+      const box = portrait ? [16, 72, vw - 16, top - 16] : [0.2 * vw, 76, 0.8 * vw, top - 28];
+      const W = Math.min(fitW(META.bbox[0], box), portrait ? Infinity : 0.62 * vh / ((META.bbox[0][3] - META.bbox[0][1]) / AR), portrait ? 0.9 * vw / (META.bbox[0][2] - META.bbox[0][0]) : Infinity, (META.size[0] * 1.1) / dpr);
+      heroPose = { W, cx: (box[0] + box[2]) / 2, cy: (box[1] + box[3]) / 2 };
+      // upright phones: the group sits higher, so the button is in reach of the thumb; THIS IS stays clear of the header (same sum in #skel)
+      if (phone && vh > vw) heroPose.cy -= Math.min(0.08 * vh, Math.max(0, heroPose.cy - (W * (META.bbox[0][3] - META.bbox[0][1])) / AR / 2 - 130));
+      // the headline's widest line fills its column (capped by the screen height)
+      const head = slides[0], colW = portrait ? vw - 32 : short ? 0.4 * vw : Math.min(0.46 * vw, 720);
+      head.style.setProperty("--hfs", "100px");
+      const widest = Math.max(...[...head.querySelectorAll(".hl .line > span")].map((el) => el.offsetWidth));
+      head.style.setProperty("--hfs", `${Math.min((100 * colW * 0.97) / widest, portrait ? (vh < 620 ? 0.06 : 0.075) * vh : short ? 0.13 * vh : 0.15 * vh, 132)}px`);
+      // phones: the product sits under the copy, so each stop's area starts below its slide
+      slideBottom = slides.map((s) => copy.offsetTop + s.offsetTop + s.offsetHeight);
+    }
+    let slideBottom = [];
+
+    // where the product goes for each stop (css px)
+    function areaFor(i) {
+      if (portrait) {
+        const top = Math.max(0.3 * vh, (slideBottom[i] || 0) + (i === 0 ? 20 : 46));   // the clear above the product fades over 40 px
+        return [12, top, vw - 12, toc.offsetTop - (i === 0 ? 12 : 28)];
+      }
+      return STOPS[i].wide ? [0.52 * vw, 84, 0.95 * vw, vh - 30] : [0.42 * vw, 92, 0.96 * vw, vh - 70];
+    }
+    // the deepest zoom: 4K pixels drawn at most 1.25x (desktop) so close-ups stay sharp
+    const maxW = () => (portrait ? 2600 : 4800);
+
+    function explodePose(e, f, t) {
+      const i = Math.floor(f), j = Math.min(i + 1, FRAME_COUNT - 1), u = f - i;
+      const b = META.bbox[i].map((v, n) => lerp(v, META.bbox[j][n], u));
+      const centred = portrait ? [16, 60, vw - 16, vh - 16] : [0.1 * vw, 72, 0.9 * vw, vh - 0.025 * vh];
+      const fin = areaFor(0), area = mixBox(centred, fin, t);
+      const W = lerp(heroPose.W, Math.min(heroPose.W, fitW(b, area)), e);
+      // the buoy travels in a straight line from the hero spot to its final spot, at the same pace
+      // as the parts and the zoom (no slow start on the slide)
+      return {
+        W, u: (b[0] + b[2]) / 2, v: (b[1] + b[3]) / 2,
+        sx: lerp(heroPose.cx, (fin[0] + fin[2]) / 2, t), sy: lerp(heroPose.cy, (fin[1] + fin[3]) / 2, t),
+        dim: 0, focus: b,
+      };
+    }
+    function stopPose(i) {
+      const s = STOPS[i], area = areaFor(i), rect = (phone && s.phone) || s.rect;
+      let W = fitW(rect, area);
+      W = s.wide ? Math.min(W, heroPose.W) : Math.min(W, maxW()) * (portrait ? 1 : CU_SCALE);
+      // narrow desktops: the chassis around the screen and button stays clear of the copy
+      if (s.hull && !portrait) W = Math.min(W, ((area[0] + area[2]) / 2 - (copy.offsetLeft + Math.min(0.34 * vw, 500)) - 24) / ((s.rect[0] + s.rect[2]) / 2 - s.hull));
+      return { W, u: (rect[0] + rect[2]) / 2, v: (rect[1] + rect[3]) / 2, sx: (area[0] + area[2]) / 2, sy: (area[1] + area[3]) / 2, dim: s.dim, focus: rect };
+    }
+    function mixPose(a, b, k) {
+      return {
+        W: Math.exp(lerp(Math.log(a.W), Math.log(b.W), k)), u: lerp(a.u, b.u, k), v: lerp(a.v, b.v, k),
+        sx: lerp(a.sx, b.sx, k), sy: lerp(a.sy, b.sy, k), dim: lerp(a.dim, b.dim, k), focus: mixBox(a.focus, b.focus, k),
+      };
+    }
+    function camOf(P) {
+      const W = P.W, H = W / AR, X = P.sx - P.u * W, Y = P.sy - P.v * H;
+      return { W, H, X, Y, dim: P.dim, focus: P.focus, at: (u, v) => [X + u * W, Y + v * H] };
+    }
+
+    // ---------- frames ----------
+    // Each tier's frames are cropped to the parts (frametiers.py; the browser decodes every pixel of
+    // every frame it draws, so the transparent two thirds aren't shipped). crops.json: where each crop
+    // sits in its full frame. Each frame comes from the smallest tier that covers the device pixels it
+    // fills at its moment of the move, so only the early, zoomed-in frames use the 3840 tier.
+    const CROPS = await getJson(`${LAB}/frames_a/crops.json?v=e3b`);
+    const TIERS = [[1080, "sm"], [1920, "md"], [2880, "xl"], [3840, "xxl"]].filter(([, t]) => CROPS[t]);
+    const MOVE_Q = 0.45;
+    const images = [];
+    // every 3rd frame first (the intro plays from those), then the rest, the close-ups and the 3D board.
+    // intro: the first batch is in; all: everything is, so nothing loads or compiles while the page moves
+    const INTRO_IDX = [...Array(FRAME_COUNT).keys()].filter((i) => i % 3 === 0 || i === FRAME_COUNT - 1);
+    function tierFor(i) {
+      const k = i / (FRAME_COUNT - 1);
+      // the intro shows frame i at time x where its ease-in-out reaches 1 - k (renderIntro)
+      let lo = 0, hi = 1;
+      for (let n = 0; n < 30; n++) { const x = (lo + hi) / 2, kp = x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2; if (kp < 1 - k) lo = x; else hi = x; }
+      const need = Math.max(explodePose(k, i, k).W, introPose(i, 1 - smooth(0.62, 1, lo)).W);
+      // the frames that rest on screen (closed, and fully apart) stay sharp; the ones only seen mid-move
+      // (16 ms each) can be softer, which saves 5 MB
+      const rests = i < 4 || i > FRAME_COUNT - 4;
+      return TIERS.find(([tw]) => tw >= need * (rests ? 0.85 * dpr : MOVE_Q * Math.min(dpr, 2))) || TIERS[TIERS.length - 1];
+    }
+    function loadFrames() {
+      const TOTAL = FRAME_COUNT + 30;
+      let done = 0;
+      const step = (n) => { done += n; const p = Math.min(1, done / TOTAL); skel.style.setProperty("--p", p.toFixed(3)); skel.setAttribute("aria-valuenow", Math.round(100 * p)); };
+      const one = (i) => new Promise((res) => {
+        const img = new Image(), name = `f_${String(i + 1).padStart(4, "0")}.webp`, t = tierFor(i)[1];
+        const c = CROPS[t];
+        img._r = [...c.rects[name], ...c.size];      // x, y, w, h of the crop, full frame w, h
+        img.decoding = "async";
+        img.onload = img.onerror = () => {
+          step(1);
+          if (img.naturalWidth) { framesKey = ""; requestRender(); }
+          res();
+        };
+        img.src = `${LAB}/frames_a/${t}/${name}?v=e3f`;   // e3f: matte repaired (board gap, chassis floor and grip walls, lid gap, bright rims; grip holes kept open)
+        images[i] = img;
+      });
+      const first = Promise.all(INTRO_IDX.map(one));
+      const all = first
+        .then(() => Promise.all([...Array(FRAME_COUNT).keys()].filter((i) => !images[i]).map(one)))
+        .then(loadCloseups).then(() => { step(10); return prefetchCloser(); }).then(() => step(20));   // the 3D board takes over the photo's at the landing
+      return { intro: first, all };
+    }
+    // a frame (or a whole-frame still) at the camera; frames are crops of the full frame
+    function drawFrame(c, img, cam, s) {
+      const r = img._r;
+      if (!r) return c.drawImage(img, cam.X * s, cam.Y * s, cam.W * s, cam.H * s);
+      const kx = cam.W / r[4], ky = cam.H / r[5];
+      c.drawImage(img, (cam.X + r[0] * kx) * s, (cam.Y + r[1] * ky) * s, r[2] * kx * s, r[3] * ky * s);
+    }
+    function nearestLoaded(i) {
+      for (let d = 0; d < FRAME_COUNT; d++) {
+        if (ok(images[i - d])) return images[i - d];
+        if (ok(images[i + d])) return images[i + d];
+      }
+      return null;
+    }
+
+    let framesKey = "", heroKey = "", lastF = 0, dbgMix = null;
+    // the live 3D board stands in for the photo's (want3d): the stills fade out the photo's board (photoCut
+    // 0..1), the rows it fills in the 4K end frame, cut in the empty gaps above (gasket) and below (box) it
+    let photoCut = 0, clrPx = null;
+    const BOARD_ROWS = [886 / 2160, 1146 / 2160];
+    const warm = new WeakSet();
+    // The close-up's first draw uploads a 90 MB texture (~100 ms on an M2). Done on the frame the
+    // explosion lands: the parts have stopped (K = 1 a frame earlier) and the headline's text starts
+    // 160 ms later, so the held frame can't be seen. Warmed earlier (in the hero) it gets evicted by
+    // the explosion's own frames; warmed later it would stall the headline's text.
+    let warmNow = false;
+    function scheduleWarm() { if (tour === 0 && hi.col && !warm.has(hi.col)) { warmNow = true; framesKey = ""; requestRender(); } }
+    const nearC = $("#fnear"), nctx = nearC.getContext("2d"), farC = $("#ffar"), fctx = farC.getContext("2d");
+    const BM = 24;            // css px the blurred canvases overhang the screen by
+    let blurOn = false;
+    // a radial mask on the subject's ellipse (radius 1 = 1.4 / 1.6 half-sizes of its rect), stops in
+    // [radius, alpha]; the last alpha carries on to the screen edges
+    function ellipseMask(c, cam, s, stops) {
+      const [x0, y0] = cam.at(cam.focus[0], cam.focus[1]), [x1, y1] = cam.at(cam.focus[2], cam.focus[3]);
+      const R = stops[stops.length - 1][0];
+      c.translate(((x0 + x1) / 2) * s, ((y0 + y1) / 2) * s);
+      c.scale(((x1 - x0) / 2) * 1.4 * s, ((y1 - y0) / 2) * 1.6 * s);
+      const g = c.createRadialGradient(0, 0, 0, 0, 0, R);
+      for (const [r, a] of stops) g.addColorStop(r / R, `rgba(0,0,0,${a})`);
+      c.fillStyle = g;
+      c.fillRect(-60, -60, 120, 120);
+    }
+    function drawFrames(f, cam, on, still, oled) {
+      const s = cv.width / vw;
+      if (!on) {
+        if (framesKey !== "off") { ctx.clearRect(0, 0, cv.width, cv.height); framesKey = "off"; }
+        return;
+      }
+      const key = [still ? "s" + tour + Object.keys(hi).length + warmNow : f.toFixed(2), photoCut.toFixed(3), cam.X.toFixed(1), cam.Y.toFixed(1), cam.W.toFixed(1), cam.dim.toFixed(3), oled.toFixed(3)].join("|");
+      if (key === framesKey) return;
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      const put = (c, img, a = 1, r = null) => {
+        c.globalAlpha = a;
+        c.imageSmoothingQuality = "high";
+        if (!r) return drawFrame(c, img, cam, s);
+        const [x0, y0] = cam.at(r[0] / 3840, r[1] / 2160), [x1, y1] = cam.at(r[2] / 3840, r[3] / 2160);
+        c.drawImage(img, x0 * s, y0 * s, (x1 - x0) * s, (y1 - y0) * s);
+      };
+      const layer = (c, ops) => { c.save(); c.globalAlpha = 1; for (const [op, k] of ops) { c.globalCompositeOperation = op; c.save(); ellipseMask(c, cam, s, k); c.restore(); } c.restore(); };
+      if (blurOn) { for (const c of [nctx, fctx]) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, c.canvas.width, c.canvas.height); } blurOn = false; }
+      if (still) {
+        // The overview is the explosion's last frame (nothing switches as it lands); the close-ups are the
+        // 2.56x column. Which one shows depends on the zoom, not on the stop: the column fades in as the
+        // last frame starts to be magnified (1 -> 1.3 device px per frame px), so a zoom out of a close-up
+        // stays sharp all the way instead of switching to a stretched frame when the stop changes.
+        const img = nearestLoaded(FRAME_COUNT - 1);
+        const mag = img && img._r ? (cam.W * s) / img._r[4] : 2;
+        const wHi = hi.col ? clamp01((mag - 1) / 0.3) : 0, close = wHi >= 1;
+        if (LOG) dbgMix = [+mag.toFixed(3), +wHi.toFixed(3)];
+        const lit = tour === 2 && oled > 0.005 && hi.face_lit;
+        if (!close) {
+          if (!img) return;
+          put(ctx, img);
+          // the column's texture goes up on the landing frame, at 1% over the same picture (scheduleWarm)
+          if (warmNow && hi.col && !warm.has(hi.col) && wHi < 0.01) put(ctx, hi.col, 0.01, CU.col);
+        }
+        if (hi.col && (warmNow || wHi > 0)) warm.add(hi.col);
+        warmNow = false;
+        if (wHi > 0) put(ctx, hi.col, wHi, CU.col);
+        if (lit) put(ctx, hi.face_lit, oled, CU.face_lit);
+        if (close && cam.dim > 0.005) {
+          // depth of field in full colour: the sharp picture on the subject (alpha m) over a 1.5 px
+          // blur (alpha n) over a 4 px blur, so the weights are m, (1 - m) n, (1 - m)(1 - n)
+          const d = cam.dim, m = [[0, 1], [0.62, 1], [0.86, 1 - d]], n = [[0, 1], [0.86, 1], [1.3, 1 - d]];
+          for (const [c, k] of [[fctx, null], [nctx, n]]) {
+            c.setTransform(1, 0, 0, 1, BM * s, BM * s);
+            put(c, hi.col, 1, CU.col);
+            if (lit) put(c, hi.face_lit, oled, CU.face_lit);
+            if (k) layer(c, [["destination-in", k]]);
+          }
+          layer(ctx, [["destination-in", m]]);
+          blurOn = true;
+        }
+      } else {
+        // crossfade the two neighbours only in slow motion; at speed, one frame per display frame (each
+        // drawn frame is a decode, and the next display frame shows the next one anyway)
+        const fast = Math.abs(f - lastF) > 0.7;
+        lastF = f;
+        let i = fast ? Math.round(f) : Math.floor(f), frac = fast ? 0 : f - i;
+        let a = images[i], b = images[Math.min(i + 1, FRAME_COUNT - 1)];
+        if (!ok(a)) { a = nearestLoaded(i); frac = 0; }
+        if (!a) return;
+        if (!ok(b)) frac = 0;
+        put(ctx, a);
+        if (frac > 0.02) put(ctx, b, frac);
+      }
+      ctx.globalAlpha = 1;
+      if (photoCut > 0 && (still || Math.floor(f) >= CUT_FROM)) {
+        const y0 = cam.at(0, BOARD_ROWS[0])[1] * s, y1 = cam.at(0, BOARD_ROWS[1])[1] * s;
+        for (const c of blurOn ? [ctx, nctx, fctx] : [ctx]) {
+          c.save();
+          c.globalCompositeOperation = "destination-out";
+          c.globalAlpha = photoCut;
+          c.fillRect(-BM * s, y0, cv.width + 2 * BM * s, y1 - y0);
+          c.restore();
+        }
+      }
+      // close-ups run off the top of the screen: clear the picture behind the header (desktop) or
+      // behind the copy above it (phones), so that text never sits on a part
+      // the live 3D board gets the same clear, as a mask on its canvas (--clr)
+      const clr = still && tour > 0 ? (portrait ? areaFor(tour)[1] : 90) : -50;
+      if (clr !== clrPx) stage.style.setProperty("--clr", (clrPx = clr) + "px");
+      if (clr > 0) {
+        const top = clr * s;
+        for (const c of blurOn ? [ctx, nctx, fctx] : [ctx]) {   // the blurred canvases still carry their overhang offset
+          c.save();
+          c.globalCompositeOperation = "destination-out";
+          const g = c.createLinearGradient(0, top - 40 * s, 0, top + 10 * s);
+          g.addColorStop(0, "rgba(0,0,0,1)");
+          g.addColorStop(1, "rgba(0,0,0,0)");
+          c.fillStyle = g;
+          c.fillRect(-BM * s, -BM * s, cv.width + 2 * BM * s, top + (10 + BM) * s);
+          c.restore();
+        }
+      }
+      framesKey = key;
+    }
+
+    const lights = { oled: 0, led: 0 };
+    let gridK = -1;
+    function drawHero(cam, on) {
+      const key = on ? [cam.X, cam.Y, cam.W, lights.oled, lights.led].map((v) => v.toFixed(2)).join("|") : "off";
+      if (key === heroKey) return;
+      heroKey = key;
+      hctx.clearRect(0, 0, hv.width, hv.height);
+      if (!on) return;
+      const s = hv.width / vw;
+      const put = (img, r, alpha) => {
+        const [x0, y0] = cam.at(r[0], r[1]), [x1, y1] = cam.at(r[2], r[3]);
+        hctx.globalAlpha = alpha;
+        hctx.drawImage(img, x0 * s, y0 * s, (x1 - x0) * s, (y1 - y0) * s);
+      };
+      hctx.imageSmoothingQuality = "high";
+      put(heroImg, META.hero, 1);
+      if (lights.oled < 1) put(oledOff, META.oled_off, 1 - lights.oled);
+      if (lights.led < 1) put(ledOff, META.led_off, 1 - lights.led);
+      hctx.globalAlpha = 1;
+    }
+
+    // ---------- THIS IS / AQUANET ----------
+    wordPre.innerHTML = [..."THIS IS"].map((ch, i) => `<span style="--i:${i}">${ch}</span>`).join("");
+    word.innerHTML = [..."AQUANET"].map((ch, i) => `<span aria-hidden="true" style="--i:${i + 7}">${ch}</span>`).join("");
+    const letters = [...word.children];
+    let wordW = 0, preX = 0, stacked = null, ctaY = 0;   // stacked (upright phones): THIS IS centred above the buoy, AQUANET and the button close under it
+    const mctx = document.createElement("canvas").getContext("2d");
+    function inkLeft(el, ch, size) {
+      const cs = getComputedStyle(el);
+      mctx.font = `${cs.fontWeight} ${size}px ${cs.fontFamily}`;
+      return -mctx.measureText(ch).actualBoundingBoxLeft;
+    }
+    function fitWord() {
+      word.style.setProperty("--wfs", "100px");
+      const w = letters.reduce((s, l) => s + l.offsetWidth, 0);
+      let fs = (100 * 0.9 * vw) / w;
+      if (!portrait) fs = Math.min(fs, 0.26 * vh);
+      word.style.setProperty("--wfs", `${fs}px`);
+      wordW = (w * fs) / 100;
+      wordPre.style.setProperty("--pfs", "100px");
+      const pw = wordPre.offsetWidth;
+      const hc = camOf(explodePose(0, 0, 0));
+      const room = hc.at(META.bbox[0][0], 0)[0] - 24 - (vw - wordW) / 2;
+      stacked = null; ctaY = 0;
+      const up = phone && vh > vw, pfs = up ? 0.7 * fs : Math.min(0.27 * fs, portrait ? Infinity : (100 * room) / pw);
+      wordPre.style.setProperty("--pfs", `${pfs}px`);
+      preX = (vw - wordW) / 2 + inkLeft(word, "A", fs) - inkLeft(wordPre, "T", pfs);
+      if (up) {
+        const top = hc.at(0, META.bbox[0][1])[1], bottom = hc.at(0, META.bbox[0][3])[1], ctaTop = cta.offsetTop;
+        preX = (vw - (pw * pfs) / 100) / 2;
+        const wy = Math.min((bottom + ctaTop) / 2, bottom + 24 + 0.36 * fs);
+        stacked = { wy, py: Math.max((60 + top) / 2 + 0.4 * pfs, top - 28) };   // THIS IS: 28 px above the buoy, or centred under the header when there's less room
+        ctaY = Math.min(0, wy + 0.36 * fs + 64 - ctaTop);
+      }
+    }
+    function placeWords(cam, e) {
+      const fs = parseFloat(word.style.getPropertyValue("--wfs")) || 0;
+      let wy = cam.at(0, WORD_Y)[1], py = wy - 0.47 * fs;
+      if (stacked) ({ wy, py } = stacked);
+      word.style.setProperty("--wy", `${wy}px`);
+      wordPre.style.setProperty("--px", `${preX}px`);
+      wordPre.style.setProperty("--py", `${py}px`);
+      const s = smooth(0, 1, e);
+      letters.forEach((l, i) => { l.style.transform = s ? `translateX(${(i - 3) * s * 6}vw)` : ""; });
+      words.style.opacity = 1 - smooth(0.02, 0.32, e);   // clear the stage early in the move
+    }
+    function placePress(cam, e) {
+      const [x, y] = cam.at(...BUTTON);
+      press.style.left = `${x}px`;
+      press.style.top = `${y}px`;
+      press.style.visibility = e < 0.02 ? "visible" : "hidden";
+    }
+
+    // ---------- tour state ----------
+    // -1 while the buoy is in the hero or coming apart, then 0..5 (the headline, four close-ups, all)
+    let tour = -1, blend = null, lastPose = null, pinTimer = 0, pinEls = [], tourT0 = 0, animUntil = 0;
+    // "It talks back": once the camera has arrived the display boots like the real one (on, dip, settle)
+    function oledAt(now) {
+      if (tour !== 2) return 0;
+      const x = now - tourT0 - 750;
+      if (x <= 0) return 0;
+      if (reduce.matches) return 1;
+      return x < 70 ? x / 70 : x < 120 ? 1 - (0.55 * (x - 70)) / 50 : x < 210 ? 0.45 + (0.55 * (x - 120)) / 90 : 1;
+    }
+    function tourAt(p) {
+      if (p < END - 0.02) return -1;
+      let s = 0;
+      for (let i = 2; i < ANCH.length; i++) if (p >= ANCH[i] - 0.3) s = i - 1;
+      return s;
+    }
+
+    function buildPins(i) {
+      clearTimeout(pinTimer);
+      pinEls.forEach((p) => { p.dot.remove(); p.tag?.remove(); p.line?.remove(); });
+      pinEls = [];
+      const defs = PINS[i];
+      if (!defs) return;
+      const numbered = portrait || short;
+      defs.filter((d) => !(phone || short) || d.phone !== false).forEach((d, n) => {
+        const p = { ...d, n: d.n || n + 1 };
+        p.dot = document.createElement("i");
+        p.dot.className = numbered ? "dot num" : "dot";
+        if (numbered) { p.dot.textContent = p.n; p.dot.dataset.n = p.n; }
+        if (!numbered && d.t) {
+          p.tag = document.createElement("span");
+          p.tag.className = `tag ${d.side}`;
+          p.tag.innerHTML = d.sub ? `${d.t}<small>${d.sub}</small>` : d.t;
+          p.line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+          leaders.append(p.line);
+          pinLayer.append(p.tag);
+        }
+        pinLayer.append(p.dot);
+        for (const el of [p.dot, p.tag, p.line]) el?.style.setProperty("--d", `${n * 55}ms`);
+        pinEls.push(p);
+      });
+      // the pins land once the camera has (mostly) arrived
+      pinTimer = setTimeout(() => pinEls.forEach((p) => [p.dot, p.tag, p.line].forEach((el) => el?.classList.add("on"))), reduce.matches ? 0 : 620);
+    }
+    function placePins(cam) {
+      if (!pinEls.length) return;
+      const k = cam.W / 3840;
+      for (const p of pinEls) {
+        const [x, y] = cam.at(p.at[0] / 3840, p.at[1] / 2160);
+        p.dot.style.transform = `translate(${x + (portrait || short ? p.off?.[0] || 0 : 0)}px, ${y + (portrait || short ? p.off?.[1] || 0 : 0)}px) scale(var(--s))`;
+        if (p.tag) {
+          const x2 = x + p.to[0] * k, y2 = y + p.to[1] * k + (p.drop || 0);
+          p.tag.style.transform = `translate(${x2}px, ${y2}px) scale(var(--s))`;
+          p.line.setAttribute("x1", x); p.line.setAttribute("y1", y);
+          p.line.setAttribute("x2", x2); p.line.setAttribute("y2", y2);
+        }
+      }
+    }
+
+    function placeChip(n) {
+      const was = toc.classList.contains("on") ? tocAt : -1, b = tocItems[n];
+      toc.classList.toggle("on", n >= 0);
+      if (!b) return;
+      tocAt = n;
+      toc.classList.toggle("back", n < was);
+      tocChip.classList.remove("hit");
+      if (was < 0) tocChip.style.transition = "none";   // first time in: already in place
+      toc.style.setProperty("--l", `${b.offsetLeft}px`);
+      toc.style.setProperty("--r", `${toc.offsetWidth - b.offsetLeft - b.offsetWidth}px`);
+      tocChip.offsetWidth;   // apply it now, so the transition can come back and the ring restarts
+      tocChip.style.transition = "";
+      if (was >= 0 && was !== n) tocChip.classList.add("hit");
+    }
+    let tocAt = -1;
+
+    function setTour(n, now) {
+      blend = { from: lastPose, t0: now, dur: reduce.matches || !lastPose ? 0 : (tour < 0 || n < 0 ? 450 : 1000) };
+      tour = n;
+      tourT0 = now;
+      animUntil = now + 1150;
+      slides.forEach((s, i) => s.classList.toggle("on", i === n));
+      copy.classList.toggle("wide", n === 0);
+      tocItems.forEach((b, i) => b.setAttribute("aria-current", String(i === n)));
+      placeChip(n);
+      buildPins(n);
+      if (n === 0) scheduleWarm();
+      requestRender();   // render also brings the live 3D board in or out (want3d)
+    }
+
+    // ---------- the colour change, square by square ----------
+    // The theme colour fills the grid's own squares: a wave out from the buoy with random timing, so
+    // neighbours flip together and the blueprint gets "printed" outward. ?tx=fade: plain crossfade.
+    const TX = new URLSearchParams(location.search).get("tx") === "fade" ? "fade" : "squares";
+    const tilesC = $("#tiles"), tctx = tilesC.getContext("2d");
+    const hash2 = (x, y) => { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+    let tile = { lit: 0, cx: 0, cy: 0, gx: 0 }, tileKey = "", themeCol = "";
+    // one wave of squares out from cx, cy; v = 0..1
+    function squares(c2, v, cx, cy, g) {
+      const S = g.s, dmax = Math.hypot(Math.max(cx, vw - cx), Math.max(cy, vh - cy));
+      for (let c = -1, cols = Math.ceil(vw / S) + 1; c <= cols; c++)
+        for (let r = -1, rows = Math.ceil(vh / S) + 1; r <= rows; r++) {
+          const x = c * S + g.ox, y = r * S + g.oy;
+          const d = Math.min(1, Math.hypot(x + S / 2 - cx, y + S / 2 - cy) / dmax);
+          const a = clamp01((v * 1.13 - (0.7 * d + 0.3 * hash2(c - g.fx, r - g.fy))) / 0.13);   // each square dissolves in
+          if (a <= 0) continue;
+          const ins = (1 - a) * S * 0.14;
+          c2.globalAlpha = a;
+          c2.fillRect(x + ins - 0.5, y + ins - 0.5, S - 2 * ins + 1, S - 2 * ins + 1);
+        }
+      c2.globalAlpha = 1;
+    }
+    function drawTiles() {
+      const g = grid.geometry();
+      const key = tile.lit <= 0 || TX !== "squares" ? "off" : tile.lit >= 1 ? `full|${tile.gx.toFixed(0)}|${themeCol}`
+        : [tile.lit.toFixed(4), g.ox.toFixed(2), g.oy.toFixed(2), tile.cx.toFixed(1), tile.cy.toFixed(1), themeCol].join("|");
+      if (key === tileKey) return;
+      tileKey = key;
+      tctx.setTransform(1, 0, 0, 1, 0, 0);
+      tctx.clearRect(0, 0, tilesC.width, tilesC.height);
+      if (key === "off") return;
+      const s = tilesC.width / vw;
+      tctx.setTransform(s, 0, 0, s, 0, 0);
+      if (tile.lit < 1) {
+        // 1) every square that's in, as white with its own alpha, growing from 72% to full size
+        tctx.fillStyle = "#fff";
+        squares(tctx, tile.lit, tile.cx, tile.cy, g);
+        tctx.globalCompositeOperation = "source-in";
+      }
+      // 2) the theme's pool of light poured into them (same ellipse as the #flood gradient)
+      const [glow, bg] = themeCol.split("|");
+      tctx.save();
+      tctx.translate(tile.gx, vh / 2);
+      tctx.scale(0.55 * vw, 0.75 * vh);
+      const gr = tctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      gr.addColorStop(0, glow); gr.addColorStop(0.7, bg); gr.addColorStop(1, bg);
+      tctx.fillStyle = gr;
+      tctx.fillRect(-4, -4, 8, 8);
+      tctx.restore();
+      tctx.globalCompositeOperation = "source-over";
+    }
+    function readTheme() {
+      const cs = getComputedStyle(document.documentElement);
+      themeCol = [cs.getPropertyValue("--m-glow").trim(), cs.getPropertyValue("--m-bg").trim()].join("|");
+      tileKey = "";
+    }
+
+    // ---------- intro: the buoy assembles itself ----------
+    // The explosion played backwards on load (from the frames already loading for the scroll), while
+    // the camera pushes in from the whole exploded stack to the hero framing. The frames carry their
+    // own lights: the LED is red while the parts come together, then green with the display on as it
+    // closes, exactly the hero picture, which takes over. Then THIS IS / AQUANET ignite, then the button.
+    // Scrolling skips it; ?intro=0 turns it off.
+    const INTRO_MS = 2000;
+    let intro = null, booting = true, landT = -1e9;
+    function introPose(fi, e) {
+      const i = Math.floor(fi), j = Math.min(i + 1, FRAME_COUNT - 1), u = fi - i;
+      const b = META.bbox[i].map((v, n) => lerp(v, META.bbox[j][n], u));
+      const area = portrait ? [16, 64, vw - 16, vh - 24] : [0.12 * vw, 76, 0.88 * vw, vh - 28];
+      const W = lerp(heroPose.W, Math.min(heroPose.W, fitW(b, area)), e);
+      return {
+        W, u: (b[0] + b[2]) / 2, v: (b[1] + b[3]) / 2,
+        sx: lerp(heroPose.cx, (area[0] + area[2]) / 2, e), sy: lerp(heroPose.cy, (area[1] + area[3]) / 2, e),
+        dim: 0, focus: b,
+      };
+    }
+    function renderIntro(now) {
+      const s = cv.width / vw;
+      placeWords(camOf(explodePose(0, 0, 0)), 0);   // unlit until the buoy lands
+      press.style.visibility = "hidden";
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      framesKey = "";
+      if (intro.t0 == null) { drawHero(camOf(introPose(0, 0)), false); return; }   // waiting for frames
+      const x = clamp01((now - intro.t0) / INTRO_MS);
+      const kp = x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2;     // the parts: ease in-out
+      const fi = (1 - kp) * (FRAME_COUNT - 1);
+      const P = introPose(fi, 1 - smooth(0.62, 1, x));                // camera: fit the stack, then the hero
+      lastPose = P;
+      const cam = camOf(P);
+      drawHero(cam, false);
+      // the two nearest loaded frames, crossfaded exactly (added premultiplied)
+      let i0 = Math.floor(fi), i1 = Math.ceil(fi);
+      while (i0 > 0 && !ok(images[i0])) i0--;
+      while (i1 < FRAME_COUNT - 1 && !ok(images[i1])) i1++;
+      if (!ok(images[i0])) i0 = i1;
+      if (!ok(images[i1])) i1 = i0;
+      if (ok(images[i0])) {
+        const fr = i1 > i0 ? (fi - i0) / (i1 - i0) : 0, fade = smooth(0.1, 0.24, x);   // as the last of the skeleton's squares open
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.imageSmoothingQuality = "high";
+        for (const [img, a] of [[images[i0], 1 - fr], [images[i1], fr]]) {
+          if (a < 0.01) continue;
+          ctx.globalAlpha = a * fade;
+          drawFrame(ctx, img, cam, s);
+        }
+        ctx.restore();
+      }
+      if (x >= 1) endIntro(now);
+    }
+    function endIntro(now) {
+      intro = null;
+      document.body.classList.remove("intro", "playing"); document.body.classList.add("live");
+      lights.oled = lights.led = 1;          // the last frame is the buoy switched on
+      powered = true;
+      heroKey = framesKey = "";
+      landT = now;
+      setTimeout(() => { word.classList.add("on"); wordPre.classList.add("on"); }, 300);
+      setTimeout(() => document.body.classList.add("cta-on"), 1000);
+      animUntil = now + 1300;
+      render();
+      requestRender();
+    }
+
+    // ---------- render ----------
+    let raf = 0;
+    function tick(now) {
+      if (!heroPose) { raf = 0; return; }          // not laid out yet (a theme set before the fonts)
+      if (anim) stepAnim(now);
+      render();
+      raf = anim || blend || now < animUntil ? requestAnimationFrame(tick) : 0;
+    }
+    const requestRender = () => { if (!raf) raf = requestAnimationFrame(tick); };
+    function render() {
+      const now = performance.now();
+      if (booting) return;
+      if (intro) return renderIntro(now);
+      const t = K, e = K, k = 1 - smooth(0, 0.3, t);
+      const f = K * (FRAME_COUNT - 1);
+
+      let P = tour < 0 ? explodePose(e, f, t) : stopPose(tour);
+      // the landing: the camera gives a little after the parts lock together
+      const ld = now - landT;
+      if (ld < 700 && tour < 0) P = { ...P, W: P.W * (1 + 0.012 * Math.exp(-ld / 160) * Math.cos(ld / 60)) };
+      if (blend && blend.from) {
+        const x = blend.dur ? clamp01((now - blend.t0) / blend.dur) : 1;
+        P = mixPose(blend.from, P, easeIO(x));
+        if (x >= 1) blend = null;
+      } else blend = null;
+      lastPose = P;
+      const cam = camOf(P);
+
+      const framesOn = K > 0 && !!nearestLoaded(Math.floor(f));
+      const want = tour >= 0 || (!!anim?.explode && anim.k1 === 1 && f >= F3D_FROM);
+      if (want !== f3dWant) want3d(want);
+      if (m3d) stepF3d(now);
+      drawFrames(f, cam, framesOn, tour >= 0, oledAt(now));
+      drawHero(cam, !framesOn);
+      if (m3d) m3d.placeOnFrame(boardRect(cam));
+
+      // the lights come on as the buoy comes apart
+      const lit = tour >= 0 ? 1 : L;
+      if (TX === "fade") flood.style.opacity = lit;
+      flood.style.setProperty("--gx", portrait ? "50%" : `${(100 * P.sx) / vw}%`);
+      tile = { lit, cx: P.sx, cy: P.sy, gx: portrait ? vw / 2 : P.sx };
+      if (tilesLive) drawTiles();
+      if (document.body.classList.contains("flooded") !== lit > 0.97) {   // once the light has reached the header
+        document.body.classList.toggle("flooded"); topChip(); barColour();
+      }
+
+      cta.style.opacity = 1 - smooth(0, 0.18, e);
+      cta.style.translate = `0 ${ctaY + 20 * e}px`;
+      cta.style.visibility = e > 0.18 ? "hidden" : "visible";
+      // Blueprint keeps the hero's live grid (drift + hover trail) and turns it into blueprint lines
+      // as the light comes on; the other themes let it fade out with the hero
+      const bp = document.documentElement.dataset.theme === "blueprint";
+      backdrop.style.opacity = bp ? 1 : k;
+      grid?.setActive(bp || k > 0.001);
+      const gk = bp ? lit : 0;
+      if (grid && gk !== gridK) {
+        gridK = gk;
+        const mix = (a, b) => `rgba(${a.map((v, i) => (i < 3 ? Math.round(lerp(v, b[i], gk)) : lerp(v, b[i], gk).toFixed(3))).join(", ")})`;
+        grid.setOptions({ borderColor: mix([190, 200, 214, 0.075], [235, 241, 255, 0.15]), hoverFillColor: mix([190, 200, 214, 0.09], [235, 241, 255, 0.13]) });
+      }
+      placeWords(cam, e);
+      placePress(cam, e);
+      placePins(cam);
+      if (e > 0.02 && !powered) powerOn(true);
+      if (LOG) LOG.push({ t: now, K, L, tour, y: window.scrollY, f, W: P.W, sx: P.sx, sy: P.sy, lit, anim: anim ? (anim.explode ? "x" : "s") : "", ms: performance.now() - now, mix: dbgMix });
+    }
+
+    const barColour = () => { $('meta[name="theme-color"]').content = getComputedStyle(document.body).getPropertyValue("--bg").trim(); };
+    let sizeKey = "";
+    function resize() {
+      const size = [stage.clientWidth, stage.clientHeight, window.devicePixelRatio].join();
+      if (size === sizeKey) return;   // a phone's address bar sliding away: the stage hasn't changed
+      sizeKey = size;
+      layout();
+      for (const [c, s] of [[cv, dpr], [hv, dpr], [tilesC, Math.min(dpr, 2)]]) { c.width = Math.round(vw * s); c.height = Math.round(vh * s); }
+      tileKey = "";
+      if (!phone) for (const c of [nearC, farC]) { c.width = Math.round((vw + 2 * BM) * dpr); c.height = Math.round((vh + 2 * BM) * dpr); }
+      framesKey = heroKey = "";
+      fitWord();
+      if (tour >= 0) { buildPins(tour); placeChip(tour); }
+      render();
+    }
+
+    // ---------- scroll: timed animations, triggered by scroll ----------
+    // Nothing is scrubbed. The first downward scroll in the hero (wheel, trackpad, key, swipe or the
+    // button) starts one clock: it drives the explosion frames, the camera's move from the centre to
+    // the final spot on the right and the squares, all together, and moves the page's scroll position
+    // to END in step. Input is swallowed until it ends, a trackpad's momentum included. Scrolling up
+    // at the headline plays it backwards. The stops work the same way: one scroll, one stop.
+    // K = explosion progress (frames + camera, eased), L = the squares (linear in time: fixed rate).
+    const PIN = parseFloat(new URLSearchParams(location.search).get("p"));
+    const LOG = new URLSearchParams(location.search).has("log") ? (window.__log = []) : null;
+    const DUR = 1600, STOP_MS = 1000, STOP_LOCK = 700;
+    const LASTA = ANCH[ANCH.length - 1], LAST_STOP = STOPS.length - 1;
+    // the section ends just after the last stop (+0.15 screens of slack), so the next scroll moves on
+    section.style.height = `${(LASTA + 1.15) * 100}vh`;
+    section.style.height = `${(LASTA + 1.25) * 100}svh`;   // phones: the same unit as the stage, whatever the address bar does
+    // CSS-style cubic-bezier: moving from the first frame, peak speed at ~0.2 s, a soft landing
+    function bezier(x1, y1, x2, y2) {
+      const c = (a, b, t) => 3 * a * (1 - t) ** 2 * t + 3 * b * (1 - t) * t * t + t ** 3;
+      return (x) => {
+        if (x <= 0 || x >= 1) return clamp01(x);
+        let lo = 0, hi = 1, t = x;
+        for (let i = 0; i < 24; i++) { if (c(x1, x2, t) < x) lo = t; else hi = t; t = (lo + hi) / 2; }
+        return c(y1, y2, t);
+      };
+    }
+    const easeK = bezier(0.2, 0.35, 0.3, 1);
+    let K = 0, L = 0, anim = null, lockUntil = 0, setY = -1;
+
+    function progress() {
+      if (PIN >= 0) return PIN;
+      // in stage heights, not window.innerHeight: that one changes with a phone's address bar and shifted the stops
+      const max = section.offsetHeight / stage.clientHeight - 1;
+      return Math.min(max, Math.max(0, -section.getBoundingClientRect().top / stage.clientHeight));
+    }
+    function scrollToP(p) {
+      const y = Math.round(section.getBoundingClientRect().top + window.scrollY + p * stage.clientHeight);
+      setY = y;
+      if (Math.abs(window.scrollY - y) >= 1) window.scrollTo(0, y);
+    }
+
+    // one animation at a time: the explosion (K, L and the scroll position together) or a stop change
+    function explodeTo(k1, now = performance.now()) {
+      if (tour >= 0) setTour(-1, now);
+      const dur = reduce.matches ? 0 : Math.max(250, DUR * Math.abs(k1 - L));
+      anim = { t0: now, dur, k0: K, k1, l0: L, p0: progress(), p1: k1 * END, explode: true };
+      lockUntil = now + dur;
+      requestRender();
+    }
+    function goStop(n, now = performance.now()) {
+      if (n !== tour) setTour(n, now);
+      const dur = reduce.matches ? 0 : STOP_MS;
+      anim = { t0: now, dur, p0: progress(), p1: ANCH[n + 1], explode: false };
+      lockUntil = now + Math.min(dur, STOP_LOCK);
+      requestRender();
+    }
+    function stepAnim(now) {
+      const a = anim, x = a.dur ? clamp01((now - a.t0) / a.dur) : 1;
+      if (a.explode) {
+        const k = easeK(x);
+        L = lerp(a.l0, a.k1, x);
+        K = lerp(a.k0, a.k1, k);
+        scrollToP(lerp(a.p0, a.p1, k));
+      } else scrollToP(lerp(a.p0, a.p1, easeIO(x)));   // same curve as the camera's blend
+      if (x >= 1) {
+        anim = null;
+        if (a.explode && a.k1 === 1) setTour(0, now);
+      }
+    }
+    // The plan is one more step after the last stop: the squares sweep up from the bottom edge in the plan's
+    // colour, then the page is on it. Scrolling up at its top plays that backwards.
+    const plan = $("#plan"), sheetC = $("#sheet"), sctx = sheetC.getContext("2d"), SHEET_MS = 850;
+    const planTop = () => plan.getBoundingClientRect().top;
+    let sheetRun = 0, wasIn = false;
+    function drawSheet(v) {
+      sheetC.classList.toggle("full", v >= 1);
+      if (sheetC.width) sheetC.width = 0;
+      if (v <= 0 || v >= 1 || !grid) return;
+      const s = Math.min(dpr, 2);
+      sheetC.width = Math.round(vw * s); sheetC.height = Math.round(vh * s);
+      sctx.scale(s, s);
+      sctx.fillStyle = getComputedStyle(plan).backgroundColor;
+      squares(sctx, v, vw / 2, vh * 1.05, grid.geometry());
+    }
+    function runSheet(to, done) {
+      const t0 = performance.now(), dur = reduce.matches ? 0 : SHEET_MS;
+      cancelAnimationFrame(sheetRun);
+      anim = null; clearTimeout(idle);
+      lockUntil = t0 + dur + 100;
+      document.body.classList.add("sheeting");
+      const step = (now) => {
+        const x = dur ? clamp01((now - t0) / dur) : 1;
+        drawSheet(to ? x : 1 - x);
+        if (x < 1) { sheetRun = requestAnimationFrame(step); return; }
+        sheetRun = 0;
+        done?.();
+        document.body.classList.remove("sheeting");
+      };
+      sheetRun = requestAnimationFrame(step);
+    }
+    function planIn(focus) {
+      if (intro) skipIntro(performance.now());
+      runSheet(1, () => {
+        document.body.classList.add("on-plan");
+        plan.classList.add("enter");
+        setY = Math.round(planTop() + window.scrollY);
+        window.scrollTo(0, setY);
+        wasIn = true; lastP = progress(); syncTo(lastP);
+        if (focus) plan.focus({ preventScroll: true });
+      });
+    }
+    function planOut() {
+      wasIn = false; lastP = LASTA;
+      plan.classList.remove("enter");
+      drawSheet(1);
+      document.documentElement.style.overflow = "hidden";   // takes the page from the finger or its momentum (freeScroll)
+      scrollToP(LASTA); syncTo(LASTA);
+      runSheet(0, freeScroll);
+    }
+    function freeScroll() { if (!held && !sheetRun) document.documentElement.style.overflow = ""; }
+    // scrolling during the intro: take over from wherever the parts are
+    function skipIntro(now) {
+      if (intro.t0 != null) {
+        const x = clamp01((now - intro.t0) / INTRO_MS);
+        K = 1 - (x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2);
+      }
+      intro = null;
+      document.body.classList.remove("intro", "playing"); document.body.classList.add("live");
+      lights.oled = lights.led = 1;
+      powered = true;
+      heroKey = framesKey = "";
+      word.classList.add("on"); wordPre.classList.add("on");
+      document.body.classList.add("cta-on");
+      if (lastPose) blend = { from: lastPose, t0: now, dur: 450 };
+    }
+    function intent(d, now = performance.now()) {
+      if (booting || (intro && intro.t0 == null)) return;   // still loading
+      if (intro) skipIntro(now);
+      if (planTop() <= 2) { if (d < 0) planOut(); return; }
+      if (d > 0) {
+        if (tour < 0) explodeTo(1, now);
+        else if (tour < LAST_STOP) goStop(tour + 1, now);
+        else planIn();
+      } else if (progress() > LASTA + 0.004) goStop(LAST_STOP, now);   // between the two, after dragging the scrollbar
+      else if (tour > 0) goStop(tour - 1, now);
+      else if (tour === 0 || K > 0) explodeTo(0, now);
+    }
+    // a swipe or key during a move isn't lost: the last one runs as soon as that move allows
+    let queued = 0;
+    function ask(d, now) {
+      if (now >= lockUntil && !queued) return intent(d, now);
+      if (!queued) requestAnimationFrame(runQueued);
+      queued = d;
+    }
+    function runQueued(now) {
+      if (now < lockUntil || anim?.explode || sheetRun) return requestAnimationFrame(runQueued);
+      const d = queued;
+      queued = 0;
+      if (d > 0 && planTop() <= 2) window.scrollBy({ top: 0.5 * vh, behavior: reduce.matches ? "auto" : "smooth" });   // made while the plan was arriving
+      else intent(d);
+    }
+    // does a scroll in direction d belong to us? Inside the plan the page scrolls freely, except up at its top.
+    function engaged(d) {
+      if (PIN >= 0) return false;
+      const top = planTop();
+      if (top <= 2) return d < 0 && top > -2;
+      return d > 0 || tour >= 0 || K > 0;
+    }
+
+    // wheel and trackpad: one gesture = one step. A new gesture starts after a pause, or when the
+    // deltas climb again in the middle of a momentum tail (a fresh flick).
+    let wT = 0, wUsed = false, wHist = [];
+    window.addEventListener("wheel", (ev) => {
+      if (ev.ctrlKey || PIN >= 0 || closerOpen()) return;     // pinch zoom, or the closer look has it
+      const dy = ev.deltaY * (ev.deltaMode === 1 ? 16 : ev.deltaMode === 2 ? window.innerHeight : 1);
+      if (!dy || Math.abs(dy) < Math.abs(ev.deltaX)) return;
+      const now = performance.now(), d = Math.sign(dy), a = Math.abs(dy);
+      if (ev.timeStamp - wT > 160) { wHist = []; wUsed = false; }
+      wT = ev.timeStamp;
+      wHist.push(a);
+      if (wHist.length > 5) wHist.shift();
+      const h = wHist, n = h.length;
+      if (wUsed && now >= lockUntil && n >= 3 && h[n - 1] > h[n - 2] && h[n - 2] > h[n - 3] && h[n - 1] > 1.5 * Math.min(...h) && h[n - 1] >= 8) wUsed = false;
+      if (now < lockUntil || wUsed) { ev.preventDefault(); return; }
+      const top = planTop();
+      if (d < 0 && top <= 2 && top + a > 2) { ev.preventDefault(); wUsed = true; planOut(); return; }   // this scroll would leave the plan
+      if (!engaged(d)) return;
+      ev.preventDefault();
+      wUsed = true;
+      intent(d, now);
+    }, { passive: false });
+
+    // all the way up, past the hold at the last stop
+    function goTop() { anim = null; clearTimeout(idle); lastP = 0; scrollToP(0); syncTo(0); }
+
+    const KEYS = { ArrowDown: 1, PageDown: 1, " ": 1, ArrowUp: -1, PageUp: -1 };
+    window.addEventListener("keydown", (ev) => {
+      if (PIN >= 0 || closerOpen() || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+      if (ev.key === "Home") { ev.preventDefault(); goTop(); return; }
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName) || ev.target.isContentEditable) return;
+      if (ev.key === " " && ev.target.closest("button, a")) return;
+      let d = KEYS[ev.key];
+      if (!d) return;
+      if (ev.key === " " && ev.shiftKey) d = -1;
+      const now = performance.now();
+      if (now >= lockUntil && !engaged(d)) return;
+      ev.preventDefault();
+      if (!ev.repeat) ask(d, now);
+    });
+
+    // touch: decided on the first move. Ours: no native scroll at all (so no momentum), and a
+    // swipe of 14 px is one step. Native: past the last stop, or pulling down at the very top.
+    let tY = 0, tMode = 0, held = false;
+    window.addEventListener("touchstart", (ev) => { tY = ev.touches[0].clientY; tMode = ev.touches.length > 1 ? -1 : 0; held = true; }, { passive: true });
+    window.addEventListener("touchmove", (ev) => {
+      if (PIN >= 0 || closerOpen() || tMode < 0 || ev.touches.length > 1) return;
+      const dy = tY - ev.touches[0].clientY, now = performance.now();
+      if (tMode === 0) {
+        if (!dy) return;
+        tMode = now < lockUntil || engaged(Math.sign(dy)) ? 1 : -1;
+        if (tMode < 0) return;
+      }
+      if (ev.cancelable) ev.preventDefault();
+      if (tMode === 1 && Math.abs(dy) > 14) { tMode = 2; ask(Math.sign(dy), now); }
+    }, { passive: false });
+
+    // anything else that moves the page (the scrollbar, End, find in page, a restored position, native
+    // momentum coming up from the next section): follow it, then finish in the direction it went
+    let lastP = progress(), lastY = window.scrollY, idle = 0, dir = 1;
+    if (planTop() <= 2) { wasIn = true; drawSheet(1); }   // opened straight on the plan
+    function syncTo(p) {
+      if (booting) return;
+      const now = performance.now();
+      if (p < END - 0.01) { K = L = p < 0.002 ? 0 : clamp01(p / END); if (tour !== -1) setTour(-1, now); }
+      else { K = L = 1; const nt = Math.max(0, tourAt(p)); if (nt !== tour) setTour(nt, now); }
+      requestRender();
+    }
+    function settle() {
+      if (booting || held || anim || PIN >= 0) return;
+      const p = progress();
+      if (p > LASTA + 0.004 && planTop() > 2) return dir > 0 ? planIn() : goStop(LAST_STOP);
+      if (p <= 0.002 || p >= LASTA - 0.004) return;
+      if (p < END - 0.01) return explodeTo(dir > 0 ? 1 : 0);
+      if (ANCH.some((a) => Math.abs(p - a) < 0.004)) return;
+      const i = dir > 0 ? ANCH.findIndex((a) => a > p) : ANCH.findLastIndex((a) => a < p);
+      goStop(i - 1);
+    }
+    window.addEventListener("scroll", () => {
+      if (sheetRun) { if (setY >= 0 && !wasIn && Math.abs(window.scrollY - setY) > 1) window.scrollTo(0, setY); return; }   // a flick's leftover momentum
+      const p = progress(), isIn = planTop() <= 2, left = wasIn && !isIn, y = window.scrollY;
+      if (y !== lastY) dir = Math.sign(y - lastY);   // from the page itself: p stops at the section's end
+      lastY = y;
+      const own = anim || Math.abs(window.scrollY - setY) < 2;   // our own scrollTo
+      if (left && !own) return planOut();                         // a drag, momentum or a key running up out of the plan
+      if (isIn !== wasIn) { wasIn = isIn; drawSheet(isIn ? 1 : 0); }
+      if (own) { lastP = p; return; }
+      setY = -1;
+      lastP = p;
+      syncTo(p);
+      clearTimeout(idle);
+      idle = setTimeout(settle, 120);
+    }, { passive: true });
+    window.addEventListener("mousedown", (ev) => { if (!ev.target.closest("[data-act], .toc")) held = true; }, { passive: true });
+    for (const type of ["touchend", "touchcancel", "mouseup"])
+      window.addEventListener(type, () => { if (!held) return; held = false; freeScroll(); clearTimeout(idle); idle = setTimeout(settle, 120); }, { passive: true });
+    let lastVW = window.innerWidth;
+    window.addEventListener("resize", () => {
+      resize();
+      // a real resize (not a phone's URL bar): keep the page on the stop it shows
+      if (window.innerWidth !== lastVW && !anim && !(PIN >= 0) && tour >= 0) scrollToP(ANCH[tour + 1]);
+      lastVW = window.innerWidth;
+    });
+
+    const probesIn = new IntersectionObserver((es) => es.filter((e) => e.isIntersecting).forEach(({ target: tr }, i) => {
+      probesIn.unobserve(tr);
+      const img = tr.querySelector("img"), go = () => { img.style.setProperty("--d", `${i * 90}ms`); tr.classList.add("in"); };
+      img.loading = "eager";
+      img.decode().then(go, go);   // never slide in an empty picture
+    }), { rootMargin: "0px 0px -18% 0px" });
+    document.querySelectorAll(".pl-cost tbody tr").forEach((tr) => probesIn.observe(tr));
+    new IntersectionObserver(([e]) => { document.body.classList.toggle("on-plan", e.isIntersecting); barColour(); }, { rootMargin: "0px 0px -95% 0px" }).observe($("#plan"));
+    document.querySelectorAll("[data-act=inside]").forEach((el) => el.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      if (performance.now() < lockUntil) return;
+      if (tour < 0) intent(1); else goStop(0);
+    }));
+    // The logo: its six nodes are also the six corners of an octahedron, so on hover the flat network folds
+    // into that 3D mesh and turns; leaving unfolds it. Same colour as the logo, depth by opacity.
+    const brand = $(".brand"), meshG = $(".brand .mesh");
+    const NODES = [[28.7, 62.8], [61.2, 28.9], [50, 108], [97, 105], [113.1, 50.5], [79.3, 66.6]];
+    const CORNERS = [[-1, 0, 0], [0, -1, 0], [0, 0, 1], [0, 1, 0], [1, 0, 0], [0, 0, -1]];
+    // [from, to, in the logo, in the mesh]
+    const EDGES = [[0, 1, 1, 1], [1, 4, 1, 1], [1, 5, 1, 1], [1, 2, 1, 1], [0, 5, 1, 1], [0, 3, 1, 1], [5, 4, 1, 1], [5, 2, 1, 0], [5, 3, 1, 1], [2, 3, 1, 1], [4, 3, 1, 1], [0, 2, 0, 1], [2, 4, 0, 1]];
+    const FACES = [1, 3].flatMap((v) => [[v, 0, 2], [v, 2, 4], [v, 4, 5], [v, 5, 0]]);
+    const svgEl = (tag) => meshG.appendChild(document.createElementNS("http://www.w3.org/2000/svg", tag));
+    const faceEls = FACES.map(() => svgEl("polygon")), edgeEls = EDGES.map(() => svgEl("line")), nodeEls = NODES.map(() => svgEl("circle"));
+    let mk = 0, mTo = 0, mAng = 0, mT = 0;
+    function drawMesh(now) {
+      const dt = Math.min(0.05, (now - mT) / 1000); mT = now;
+      mk = clamp01(mk + (mTo ? dt / 0.75 : -dt / 0.6)); mAng += dt * 1.5 * mk;
+      const c = Math.cos(mAng + 0.5), s = Math.sin(mAng + 0.5), ct = Math.cos(0.42), st = Math.sin(0.42);
+      const P = NODES.map(([x, y], i) => {
+        const [a, b, d] = CORNERS[i], X = a * c + d * s, Z = d * c - a * s, Y = b * ct + Z * st, D = Z * ct - b * st;
+        const k = smooth(i * 0.07, 0.65 + i * 0.07, mk);   // node by node
+        return { x: x + (70.8 + X * 52 - x) * k, y: y + (68.5 + Y * 52 - y) * k, r: 8 + (3.6 + D * 1.4 - 8) * k, z: D * k, k };
+      });
+      FACES.forEach((f, i) => { faceEls[i].setAttribute("points", f.map((n) => `${P[n].x},${P[n].y}`).join(" ")); faceEls[i].style.opacity = 0.09 * mk * (1 + (P[f[0]].z + P[f[1]].z + P[f[2]].z) / 3); });
+      EDGES.forEach(([a, b, flat, solid], i) => {
+        const A = P[a], B = P[b], L = Math.hypot(B.x - A.x, B.y - A.y) || 1, ux = (B.x - A.x) / L, uy = (B.y - A.y) / L, e = edgeEls[i];
+        e.setAttribute("x1", A.x + ux * A.r); e.setAttribute("y1", A.y + uy * A.r); e.setAttribute("x2", B.x - ux * B.r); e.setAttribute("y2", B.y - uy * B.r);
+        e.style.opacity = L < A.r + B.r ? 0 : (flat + (solid - flat) * mk) * (1 + 0.35 * (A.z + B.z - 2 * mk) / 2);
+      });
+      P.forEach((n, i) => { const e = nodeEls[i]; e.setAttribute("cx", n.x); e.setAttribute("cy", n.y); e.setAttribute("r", n.r); e.style.fillOpacity = n.k; e.style.opacity = 1 + 0.35 * (n.z - n.k); });
+      if (mTo || mk > 0) return requestAnimationFrame(drawMesh);
+      brand.classList.remove("morph"); mAng = 0;
+    }
+    function morph(to) {
+      if (to && reduce.matches) return;
+      const idle = !brand.classList.contains("morph");
+      mTo = to;
+      if (to && idle) { mT = performance.now(); drawMesh(mT); brand.classList.add("morph"); }
+    }
+    brand.addEventListener("pointerenter", (ev) => ev.pointerType === "mouse" && morph(1));
+    brand.addEventListener("pointerleave", () => morph(0));
+    brand.addEventListener("focus", () => brand.matches(":focus-visible") && morph(1));
+    brand.addEventListener("blur", () => morph(0));
+
+    // the top menu: the stop menu's chip, sliding to the link you point at
+    const topNav = $("header nav"), topLinks = [...topNav.querySelectorAll("a")];
+    let topAt = -1;
+    topChip = (i = document.body.classList.contains("flooded") ? 0 : -1) => {
+      const a = topLinks[i], chip = topNav.querySelector(".chip"), was = topNav.classList.contains("at");
+      topNav.classList.toggle("at", !!a?.offsetWidth);
+      if (a?.offsetWidth) {
+        if (!was) chip.style.transition = "opacity 250ms ease-out";   // fades in where it belongs, then slides
+        topNav.classList.toggle("back", i < topAt);
+        topNav.style.setProperty("--l", `${a.offsetLeft}px`); topNav.style.setProperty("--r", `${topNav.clientWidth - a.offsetLeft - a.offsetWidth}px`);
+        chip.offsetWidth;
+        chip.style.transition = "";
+      }
+      topAt = i;
+    };
+    topLinks.forEach((a, i) => { a.addEventListener("pointerenter", () => topChip(i)); a.addEventListener("focus", () => topChip(i)); a.addEventListener("blur", () => topChip()); });
+    topNav.addEventListener("pointerleave", () => topChip());
+
+    document.querySelector('header a[href="#plan"]').addEventListener("click", (ev) => {
+      ev.preventDefault();
+      if (performance.now() >= lockUntil && planTop() > 2) planIn(true);
+    });
+    tocItems.forEach((b, i) => b.addEventListener("click", () => { if (performance.now() >= lockUntil || !anim?.explode) goStop(i); }));
+
+    // ---------- closer look (Core stop): the carrier board as live 3D, loaded on demand ----------
+    // Where the board sits in the 4K end keyframe, so the 3D board can start exactly on the photo.
+    const BOARD = [1567 / 3840, 936 / 2160, 2215 / 3840, 1129 / 2160];
+    const closerBtn = $("#closerOpen"), closerLbl = closerBtn.querySelector(".lbl");
+    // function declarations: the tour's handlers above can call these before this line has run
+    var closerMod = null, closerApi = null;
+    // Names for the local edit button: the buoy and the board are drawn, so a
+    // click on them says nothing by itself. Boxes are in the 3840 x 2160 space of the exploded picture.
+    const PARTS_AT = [["OLED screen", 1708, 400, 1812, 472], ["button", 1856, 410, 1916, 470], ["status LED", 1950, 422, 1996, 466],
+      ["panel screws", 1550, 20, 2270, 109], ["solar panel", 1550, 109, 2270, 206], ["junction box", 1795, 206, 1965, 245], ["orange chassis", 1470, 300, 2320, 595],
+      ["box lid and screws", 1520, 610, 2270, 812], ["gasket", 1520, 812, 2270, 872], ["circuit board", 1500, 872, 2290, 1150], ["box", 1500, 1150, 2290, 1560], ["black hull", 1410, 1570, 2430, 1860],
+      ["pH probe", 1684, 1860, 1764, 2160], ["oxygen probe", 1764, 1860, 1846, 2160], ["conductivity probe", 1846, 1860, 1932, 2160], ["turbidity probe", 1932, 1860, 2019, 2160], ["temperature probe", 2019, 1860, 2105, 2160]];
+    window.editPart = (x, y, el) => {
+      const board = document.querySelector("#clGl")?.offsetParent && closerApi?.partAt(x, y);
+      if (board && (closerOpen() || tour === 3)) return { name: board, detail: "module on the 3D board" };
+      const pin = pinEls.find((p) => p.dot === el);
+      if (pin) return { name: `${pin.t.replace(/<[^>]+>/g, "")} dot`, detail: `stop ${tour} ${tocItems[tour].textContent}` };
+      if (el.tagName !== "CANVAS" || !stage.contains(el) || !lastPose) return null;
+      const cam = camOf(lastPose), b = stage.getBoundingClientRect(), u = Math.round(((x - b.left - cam.X) / cam.W) * 3840), v = Math.round(((y - b.top - cam.Y) / cam.H) * 2160);
+      if (tour < 0) return { name: "buoy", detail: `landing picture at ${u}, ${v}` };
+      const hit = PARTS_AT.find(([, x0, y0, x1, y1]) => u >= x0 && u <= x1 && v >= y0 && v <= y1);
+      return { name: hit ? hit[0] : "background", detail: `stop ${tour} ${tocItems[tour].textContent}, picture at ${u}, ${v}` };
+    };
+    function loadCloser() { return (closerMod ||= import("./assets/pcb/closer.js?v=17").then((m) => (closerApi = m)).catch((e) => { closerMod = null; throw e; })); }
+    function closerOpen() { return document.documentElement.classList.contains("closer-open"); }
+    function prefetchCloser() {
+      if (navigator.connection?.saveData) return;
+      return loadCloser().then((m) => m.preload()).catch(() => {});
+    }
+    // From the landing on, at every stop, the board is the live 3D one. It follows the tour camera every
+    // frame (render -> placeOnFrame) and leaves as the buoy closes again. No WebGL or Data Saver: the photo stays.
+    // One crossfade, f3dK 0..1, stepped in render: in, the live board fades in over the photo's (0-0.6), then the
+    // photo's fades out under it (0.4-1), so the two never both show half-transparent; out, the live board fades
+    // over the video's own board as the buoy starts to close.
+    // It starts while the buoy is still landing: from frame 100 (~0.9 s into the 1.6 s explosion) the video's
+    // board is within 10 px (4K) of its rest, and from frame 103 the cut rows are clear of the gasket and box.
+    const F3D_IN = 700, F3D_OUT = 320, F3D_FROM = 100, CUT_FROM = 103;
+    let m3d = null, f3dOn = false, f3dK = 0, f3dT = 0, f3dWant = false;
+    function boardRect(cam = camOf(lastPose || stopPose(3))) {
+      const [x0, y0] = cam.at(BOARD[0], BOARD[1]), [x1, y1] = cam.at(BOARD[2], BOARD[3]);
+      return [x0, y0, x1, y1];
+    }
+    function fade3d(on) {
+      if (f3dOn === on && f3dT) return;
+      f3dOn = on;
+      f3dT = performance.now();
+      animUntil = Math.max(animUntil, f3dT + (on ? F3D_IN : F3D_OUT) + 50);
+      requestRender();
+    }
+    // the crossfade at this frame: the live board's opacity, and how much of the photo's board is cut
+    function stepF3d(now) {
+      const dt = now - f3dT; f3dT = now;
+      if (f3dOn && f3dK < 1) f3dK = reduce.matches ? 1 : Math.min(1, f3dK + dt / F3D_IN);
+      // out: the video frames carry their own board, so skip straight to where the live board starts to fade
+      if (!f3dOn && f3dK > 0) f3dK = reduce.matches ? 0 : Math.max(0, Math.min(f3dK, 0.6) - (0.6 * dt) / F3D_OUT);
+      stage.style.setProperty("--f3d", smooth(0, 0.6, f3dK).toFixed(3));
+      // out: the photo's board is back at once, under the live board while that's still fully opaque
+      const cut = f3dOn ? smooth(0.4, 1, f3dK) : 0;
+      if (cut !== photoCut) { photoCut = cut; framesKey = ""; }
+      if (!f3dOn && f3dK === 0) { m3d.hideFromFrame(); m3d = null; f3dT = 0; }
+    }
+    // render decides: at any stop, or as the explosion lands (forward, from F3D_FROM)
+    function want3d(on) {
+      f3dWant = on;
+      if (!on) { if (m3d) fade3d(false); return; }
+      if (m3d) return fade3d(true);
+      if (navigator.connection?.saveData) return;
+      loadCloser().then((m) => {
+        if (!f3dWant || m3d) return;
+        stage.style.setProperty("--f3d", "0");
+        f3dK = 0;
+        return m.showOnFrame(boardRect(), stage).then(() => { if (f3dWant && !m3d) { m3d = m; fade3d(true); } else if (!m3d) m.hideFromFrame(); });
+      }).catch(() => {});
+    }
+    window.addEventListener("resize", () => { if (m3d) m3d.showOnFrame(boardRect(), stage, true); });
+    closerBtn.addEventListener("click", async () => {
+      if (closerBtn.getAttribute("aria-busy") === "true") return;
+      const cam = camOf(lastPose || stopPose(3));
+      const [x0, y0] = cam.at(BOARD[0], BOARD[1]), [x1, y1] = cam.at(BOARD[2], BOARD[3]);
+      closerBtn.setAttribute("aria-busy", "true");
+      const slow = setTimeout(() => (closerLbl.textContent = "Loading…"), 250);
+      try {
+        const m = await loadCloser();
+        if (tour === 3) m.openCloser({ rect: [x0, y0, x1, y1], trigger: closerBtn });   // not if they've scrolled on
+      } catch (e) {
+        console.error(e);
+        closerLbl.textContent = "Couldn't load. Try again";
+        clearTimeout(slow); closerBtn.removeAttribute("aria-busy"); return;
+      }
+      clearTimeout(slow);
+      closerLbl.textContent = "See the board in 3D";
+      closerBtn.removeAttribute("aria-busy");
+    });
+
+    // the skeleton sits exactly where the buoy will
+    function placeSkel() {
+      const cam = camOf(explodePose(0, 0, 0)), [x0, y0] = cam.at(META.hero[0], META.hero[1]), [x1, y1] = cam.at(META.hero[2], META.hero[3]);
+      for (const [k, v] of [["--x", (x0 + x1) / 2], ["--y", (y0 + y1) / 2], ["--w", x1 - x0]]) skel.style.setProperty(k, `${v}px`);
+      placeWords(cam, 0);
+    }
+    // ---------- power (hero) ----------
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    function tween(name, to, ms) {
+      return new Promise((res) => {
+        const from = lights[name], t0 = performance.now();
+        const step = (now) => {
+          const x = Math.min(1, (now - t0) / ms);
+          lights[name] = lerp(from, to, x);
+          heroKey = ""; render();
+          if (x < 1) requestAnimationFrame(step); else res();
+        };
+        requestAnimationFrame(step);
+      });
+    }
+    let waking = false;
+    async function wake(ms = 70) {
+      if (waking) return;
+      waking = true;
+      if (lights.oled < 1) {
+        await tween("oled", 1, ms);
+        if (ms < 120) { await tween("oled", 0.45, 50); await tween("oled", 1, 90); }
+      }
+      waking = false;
+    }
+    let powered = false;
+    async function powerOn(fast = false) {
+      if (powered) return;
+      powered = true;
+      const quick = fast || reduce.matches;
+      await tween("led", 1, quick ? 1 : 260);
+      if (!quick) await wait(420);
+      word.classList.add("on");
+      wordPre.classList.add("on");
+      await wake(quick ? 150 : 70);
+      setTimeout(() => document.body.classList.add("cta-on"), quick ? 0 : 500);
+    }
+    press.addEventListener("click", () => {
+      if (!powered) return powerOn();
+      if (lights.oled > 0.99) { lights.oled = 0; heroKey = ""; render(); }
+      wake();
+    });
+
+    // ---------- start ----------
+    await Promise.race([document.fonts.ready, wait(1500)]);
+    readTheme();
+    if (PIN >= 0) { K = L = clamp01(PIN / END); setTour(tourAt(PIN), performance.now()); }
+    const playIntro = !reduce.matches && !(PIN >= 0) && new URLSearchParams(location.search).get("intro") !== "0" && progress() < 0.01;
+    if (playIntro) { intro = { t0: null }; document.body.classList.add("intro"); }
+    booting = !playIntro && !(PIN >= 0) && progress() > 0.002;   // reloaded in the middle of the tour: the skeleton first, then that stop
+    resize();
+    tilesLive = true;
+    placeSkel();
+    const files = loadFrames();
+    requestAnimationFrame(() => document.body.classList.add("ready"));
+    // The skeleton stays until everything is in. A slow connection gets 8 s, then whatever the intro needs; 15 s at most.
+    const loaded = Promise.race([files.all.then(() => true), wait(8000).then(() => files.intro).then(() => true), wait(15000).then(() => false)]);
+    // the plan's pictures come next, before anyone gets there
+    for (const img of document.querySelectorAll("#plan img")) if (!img.complete) {
+      img.classList.add("wait");
+      img.onload = img.onerror = () => img.classList.remove("wait");
+    }
+    loaded.then(() => document.querySelectorAll("#plan img").forEach((img) => (img.loading = "eager")));
+    if (playIntro) {
+      const okIntro = await loaded;
+      if (intro && okIntro) {
+        // the intro's first pictures drawn once out of sight, or decoding them stalls the first frame of the burst
+        for (const i of INTRO_IDX.slice(-4).reverse()) if (ok(images[i])) { ctx.globalAlpha = 0.004; drawFrame(ctx, images[i], camOf(introPose(i, 0)), cv.width / vw); ctx.globalAlpha = 1; await new Promise(requestAnimationFrame); }
+        ctx.clearRect(0, 0, cv.width, cv.height);
+      }
+      if (intro && okIntro && progress() < 0.01) {
+        intro.t0 = performance.now();
+        document.body.classList.add("playing");
+        animUntil = intro.t0 + INTRO_MS + 100;
+        requestRender();
+      } else if (intro) {
+        intro = null;
+        document.body.classList.remove("intro", "playing"); document.body.classList.add("live");
+        heroKey = framesKey = "";
+        render();
+        setTimeout(() => powerOn(), 400);
+      }
+    } else {
+      if (booting) { await loaded; booting = false; }
+      document.body.classList.add("live");
+      render();
+      setTimeout(() => powerOn(), reduce.matches ? 0 : 1100);
+      if (!(PIN >= 0) && progress() > 0.002) { syncTo(progress()); setTimeout(settle, 200); }   // a restored scroll position
+    }
+  </script>
+</body>
+</html>
