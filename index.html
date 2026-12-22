@@ -1088,7 +1088,7 @@
     const LAST = META.bbox[FRAME_COUNT - 1];
     const STOPS = [
       { rect: LAST, dim: 0, wide: true },                    // the headline
-      { rect: q([1534, 32, 2272, 389]), dim: 0 },            // panel, screws, junction box (no blur)
+      { rect: q([1534, 32, 2272, 389]), dim: 0, aim: 0.2 },  // panel, screws, junction box (no blur); phones lift it up under the copy
       { rect: q([1673, 371, 2038, 506]), dim: 0, hull: 1445 / 3840 },           // OLED, button, LED (blur off for now)
       { rect: q([1520, 870, 2260, 1160]), dim: 0 },          // the carrier PCB, its own layer (blur off for now)
       { rect: q([1604, 1786, 2211, 2146]), phone: q([1560, 1548, 2250, 2140]), dim: 0 },   // the five probes; phones keep the whole hull so nothing is cut at the top
@@ -1210,7 +1210,7 @@
       // narrow desktops: the chassis around the screen and button stays clear of the copy
       if (s.hull && !portrait) W = Math.min(W, ((area[0] + area[2]) / 2 - (copy.offsetLeft + Math.min(0.34 * vw, 500)) - 24) / ((s.rect[0] + s.rect[2]) / 2 - s.hull));
       const P = { W, u: (rect[0] + rect[2]) / 2, v: (rect[1] + rect[3]) / 2, sx: (area[0] + area[2]) / 2, sy: (area[1] + area[3]) / 2, dim: s.dim, focus: rect };
-      return s.wide ? P : frameStop(P, area, rect);
+      return s.wide ? P : frameStop(P, area, rect, s.aim);
     }
     // The exploded column is a stack of parts with thin empty rows between them (measured on the 4K end frame). A close-up
     // has to crop the stack; the camera never leaves a sliver of a part at the top or bottom edge (the orange smear under
@@ -1218,9 +1218,9 @@
     // part, by panning and, if a gap pair frames the subject well, by zooming a little. Camera only: the pictures are untouched.
     const PART_ROWS = [[30, 240], [308, 586], [619, 870], [904, 1128], [1164, 1502], [1548, 2130]];
     const GAP_ROWS = [0, 274, 602, 887, 1146, 1525, 2160];
-    function frameStop(P, area, rect) {
+    function frameStop(P, area, rect, aimP) {
       const top = (portrait ? area[1] : 90) - 40, bot = vh;   // the header's (or copy's) clear, and the screen's foot
-      const aim = portrait ? 0.34 : 0.5;
+      const aim = portrait ? (aimP ?? 0.34) : 0.5;
       const W0 = P.W, Wcap = Math.min(maxW(), (area[2] - area[0]) / (rect[2] - rect[0]));
       const r0 = rect[1] * 2160, r1 = rect[3] * 2160;
       const rowAt = (c, y) => c.v * 2160 + ((y - c.sy) * 3840) / c.W;   // the 4K row shown at screen y
