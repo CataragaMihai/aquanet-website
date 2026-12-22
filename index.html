@@ -93,19 +93,8 @@
     header nav .chip { position: absolute; top: 5px; bottom: 5px; left: var(--l, 5px); right: var(--r, 50%); border-radius: 999px; opacity: 0; background: rgba(231, 235, 239, 0.2); box-shadow: inset 0 0 0 1px rgba(231, 235, 239, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.14); transition: opacity 250ms ease-out, left 620ms var(--ease-out) 90ms, right 340ms var(--ease-out); }
     header nav.back .chip { transition: opacity 250ms ease-out, left 340ms var(--ease-out), right 620ms var(--ease-out) 90ms; }
     header nav.at .chip { opacity: 1; }
-    /* the way into the plan: the same squares as the first scroll, in the plan's colour, over the whole stage */
-    #sheet { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 20; pointer-events: none; }
-    #sheet.full { background: var(--n-bg); }
-    #plan.enter > * { animation: plan-in 800ms var(--ease-out) both; }
-    #plan.enter > :nth-child(2) { animation-delay: 90ms; } #plan.enter > :nth-child(3) { animation-delay: 150ms; } #plan.enter > :nth-child(n + 4) { animation-delay: 220ms; }
-    @keyframes plan-in { from { opacity: 0; transform: translateY(36px); } }
     #plan:focus { outline: none; }   /* focus lands here from the nav link; the section is not a control */
-    body:is(.on-plan, .sheeting) header, body.on-plan .toc { opacity: 0; visibility: hidden; }
-    /* the plan is its own page: the tour is hidden and the plan is the whole document (setPlan) */
-    body.in-plan .explode { display: none; }
-    body.in-plan .after { margin-top: 0; }
-    /* phones: on the way in or out the plan is a card sliding over the stage (fly) */
-    #plan.fly { position: fixed; z-index: 40; top: 0; left: 0; right: 0; height: 100vh; height: 100svh; margin: 0; overflow: hidden; will-change: transform; }   /* the light section has its own title */
+    body.on-plan header, body.on-plan .toc { opacity: 0; visibility: hidden; }   /* the light section has its own title */
     body.flooded header { color: var(--m-ink); }
 
     .btn {
@@ -122,7 +111,7 @@
 
     /* One sticky stage: the hero, the explosion, then the tour stops. The scroll budget lives in
        the script (ANCH); the section is tall enough to hold the last stop for a while. */
-    .explode { position: relative; height: 530vh; height: 540svh; }   /* the script sets the same from the stops: keep them equal, or a reload in the plan shifts */
+    .explode { position: relative; height: 515vh; height: 515svh; }   /* (last stop + 1) screens, as the script sets: the stage lets go exactly at the last stop */
     .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
     /* the black under the squares. iPhone Safari paints the strips behind its bars with whatever full-width background touches
        the screen's edge, so there it stops 8 px short and the page's own colour (--bg) reaches the bars */
@@ -307,13 +296,46 @@
     @media (hover: hover) and (pointer: fine) { .toc button:hover { color: var(--m-ink); } }
 
     /* the next section: a colour block, Wispr-style rounded top */
-    .after { position: relative; z-index: 2; margin-top: -28px; border-radius: 28px 28px 0 0; background: var(--n-bg); color: var(--n-fg); padding: clamp(72px, 12vh, 140px) var(--gut) 80px; min-height: 80vh; }
+    .after { position: relative; background: var(--n-bg); color: var(--n-fg); padding: clamp(72px, 12vh, 140px) var(--gut) 80px; min-height: 80vh; }
     .after .ttl { max-width: 12em; }
     .after em { color: inherit; }
     .after .body { color: var(--n-muted); }
     .after .ttl.small { margin-top: clamp(64px, 10vh, 104px); max-width: none; font-size: clamp(26px, 2.6vw, 38px); }
     .after { --n-line: color-mix(in srgb, var(--n-fg) 16%, transparent); --n-dim: color-mix(in srgb, var(--n-fg) 7%, var(--n-bg)); }
     .after :focus-visible { outline-color: var(--n-fg); }
+    /* film on the left in a rig (ruled card, mono label row); on the right the Syne headline and the four stages as a timed sequence */
+    .film { display: grid; grid-template-columns: minmax(0, 600px) minmax(0, 1fr); grid-template-areas: "rig head" "rig steps"; column-gap: clamp(48px, 7vw, 112px); row-gap: 32px; margin: 0 0 clamp(72px, 12vh, 140px); }
+    .film-head { grid-area: head; align-self: end; }
+    .film-ttl { margin: 0; font-size: clamp(40px, 4vw, 64px); line-height: 0.9; }   /* Syne is wide: AQUANET at 4vw fills the column, no more */
+    .film-head .body { margin: 18px 0 0; max-width: 24em; }
+    .film-rig { grid-area: rig; align-self: center; padding: 10px; border: 1px solid var(--n-line); border-radius: 26px; background: color-mix(in srgb, var(--n-fg) 3%, var(--n-bg)); box-shadow: 0 30px 60px -40px color-mix(in srgb, var(--n-fg) 35%, transparent); text-align: left; }
+    .film-meta { display: flex; justify-content: space-between; align-items: center; padding: 2px 8px 10px; font: 500 11.5px/1.25 var(--mono); letter-spacing: 0.03em; text-transform: uppercase; color: var(--n-muted); }
+    .film-meta .live::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; background: currentColor; vertical-align: 1px; opacity: 0.45; transition: opacity 300ms var(--ease-out); }
+    .film-rig.playing .live { color: var(--n-fg); }
+    .film-meta .clock { color: var(--n-fg); font-variant-numeric: tabular-nums; }
+    .film-frame { aspect-ratio: 16 / 9; border-radius: 17px; overflow: hidden; background: var(--n-dim); }
+    .film-frame video { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .film-steps { grid-area: steps; align-self: start; list-style: none; margin: 0; padding: 0; max-width: 460px; }
+    @media (prefers-reduced-motion: no-preference) {
+      .film-rig.playing .live::before { animation: live 1.6s ease-in-out infinite; }
+      @keyframes live { 50% { opacity: 1; } }
+      @supports (animation-timeline: view()) {   /* rises and settles as it scrolls in */
+        .film-rig { animation: rig-in linear both; animation-timeline: view(); animation-range: entry 5% cover 35%; }
+        @keyframes rig-in { from { transform: translateY(56px) scale(0.95); opacity: 0.35; } }
+      }
+    }
+    /* each stage: number, Syne name, the time on the buoy's screen; its top rule fills while its scene plays */
+    .film-steps li { position: relative; display: grid; grid-template-columns: 2.6em 1fr auto; align-items: baseline; column-gap: 8px; padding: 14px 0 15px; border-top: 1px solid var(--n-line); color: var(--n-muted); transition: color 300ms var(--ease-out); }
+    .film-steps li:last-child { border-bottom: 1px solid var(--n-line); }
+    .film-steps li::before { content: ""; position: absolute; top: -1px; left: 0; right: 0; height: 2px; background: var(--n-fg); transform-origin: left; transform: scaleX(var(--p, 0)); }
+    .film-steps li.on { color: var(--n-fg); }
+    .film-steps i, .film-steps time { font: 500 11.5px/1 var(--mono); letter-spacing: 0.03em; font-style: normal; font-variant-numeric: tabular-nums; }
+    .film-steps b { font-family: "Syne", sans-serif; font-weight: 800; text-transform: uppercase; letter-spacing: -0.02em; font-size: clamp(20px, 1.8vw, 26px); line-height: 1; }
+    .film-steps span { grid-column: 2 / -1; margin-top: 6px; font-size: 15px; }
+    @media (max-width: 1000px) {   /* too narrow for side by side: headline, film, stages */
+      .film { grid-template-columns: minmax(0, 640px); grid-template-areas: "head" "rig" "steps"; justify-content: center; row-gap: 28px; }
+      .film-steps { max-width: none; }
+    }
     .pl-top { display: grid; grid-template-columns: 7fr 5fr; gap: clamp(32px, 6vw, 96px); align-items: end; }
     .pl-state div { display: grid; grid-template-columns: 6em 1fr; gap: 12px; padding: 13px 0; border-top: 1px solid var(--n-line); font-size: 16px; line-height: 1.4; }
     .pl-state dt { color: var(--n-muted); }
@@ -398,7 +420,6 @@
       .slide[data-stop="4"] .facts li::before { content: none; }
     }
     @media (max-width: 720px) {
-      .after { margin-top: -25svh; }   /* no gap: the plan arrives right after the last stop and slides over the pinned stage */
       header { height: 60px; }
       .copy, .copy.wide { top: 72px; }
       .slide[data-stop] .ttl { font-size: clamp(32px, 9.8vw, 60px); }
@@ -408,6 +429,13 @@
       #ffar, #fnear { display: none; }
       .after { padding: 64px 20px calc(56px + env(safe-area-inset-bottom)); }
       .after .ttl.small { margin-top: 64px; }
+      .film-rig { padding: 8px 8px 14px; border-radius: 20px; }
+      .film-frame { border-radius: 13px; }
+      .film-meta { padding: 2px 6px 8px; }
+      .film { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "rig" "steps"; row-gap: 24px; }
+      .film-ttl { font-size: clamp(32px, 10vw, 48px); }
+      .film-steps { max-width: none; }
+      .film-steps span { font-size: 14px; }
       .pl-state div { grid-template-columns: 4.5em 1fr; }
       .pl-boards { gap: 32px; }
       .pl-boards img { height: auto; aspect-ratio: 720 / 446; }
@@ -465,7 +493,7 @@
       :is(.dot, .tag) { --s: 1 !important; }
       .toc, .toc.on, .toc .chip { transition: none !important; }
       header nav .chip { transition: none !important; }
-      .toc .chip::after, #plan.enter > * { animation: none !important; }
+      .toc .chip::after { animation: none !important; }
       .brand svg { transition: none; }
     }
 
@@ -735,7 +763,6 @@
           </div>
         </div>
 
-        <canvas id="sheet" aria-hidden="true"></canvas>
 
         <div id="pins"><svg id="leaders" aria-hidden="true"></svg></div>
 
@@ -807,6 +834,53 @@
     </section>
 
     <section class="after" id="plan" tabindex="-1">
+      <div class="film">
+        <div class="film-rig">
+          <div class="film-meta" aria-hidden="true"><span class="live">AQN-01</span><span class="clock" id="filmClock">06:30</span></div>
+          <div class="film-frame">
+            <video id="filmVid" muted loop playsinline preload="none" poster="assets/film/lake_poster.jpg" width="2560" height="1440" aria-label="The AquaNet buoy on a lake at dawn, in sun, in rain and at night. Its screen wakes, charges, measures and sends, then sleeps."></video>
+          </div>
+        </div>
+        <div class="film-head">
+          <h2 class="film-ttl hl">AquaNet<br>in action</h2>
+          <p class="body">One day on the lake, from first light to night.</p>
+        </div>
+        <ol class="film-steps" aria-hidden="true">
+          <li><i>01</i><b>Dawn</b><time>06:42</time><span>Wakes up</span></li>
+          <li><i>02</i><b>Day</b><time>12:10</time><span>Charges from the sun</span></li>
+          <li><i>03</i><b>Rain</b><time>14:05</time><span>Measures and sends</span></li>
+          <li><i>04</i><b>Night</b><time>22:30</time><span>Sleeps</span></li>
+        </ol>
+      </div>
+      <script>
+        // Film: picks a size for the screen, loads near view, plays only while seen; the steps follow the scenes.
+        (() => {
+          const v = document.getElementById("filmVid"), steps = [...document.querySelectorAll(".film-steps li")], clock = document.getElementById("filmClock");
+          const cut = [0, 4.5, 6.833, 10.208, 14.208];   // scene changes = middles of the cross-fades
+          const hours = [[390, 405], [726, 734], [841, 849], [1345, 1356]];   // minutes of the day per scene, around the times on the buoy's screen
+          const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(Math.floor(m % 60)).padStart(2, "0")}`;
+          const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+          if (still) v.controls = true;
+          const paint = () => {
+            const t = v.currentTime;
+            steps.forEach((li, i) => {
+              const p = Math.min(1, Math.max(0, (t - cut[i]) / (cut[i + 1] - cut[i])));
+              li.style.setProperty("--p", p.toFixed(3));
+              li.classList.toggle("on", t >= cut[i] && t < cut[i + 1]);
+              if (t >= cut[i] && t < cut[i + 1]) clock.textContent = hhmm(hours[i][0] + p * (hours[i][1] - hours[i][0]));
+            });
+            v.closest(".film-rig").classList.toggle("playing", !v.paused);
+            if (!v.paused) requestAnimationFrame(paint);
+          };
+          v.addEventListener("play", paint); v.addEventListener("seeked", paint); v.addEventListener("pause", paint);
+          new IntersectionObserver(([e]) => {
+            // the size the screen needs: the frame's width in device pixels
+            if (e.isIntersecting && !v.src) { v.src = `assets/film/lake_${v.clientWidth * devicePixelRatio > 1300 ? 1440 : 720}.mp4`; v.preload = "auto"; }
+            if (still) return;
+            if (e.intersectionRatio > 0.35) v.play().catch(() => {}); else v.pause();
+          }, { rootMargin: "600px 0px", threshold: [0, 0.35] }).observe(v);
+        })();
+      </script>
       <div class="pl-top">
         <div>
           <h2 class="ttl">The plan and the cost</h2>
@@ -1645,8 +1719,9 @@
     const DUR = 1600, STOP_MS = 1000, STOP_LOCK = 700;
     const LASTA = ANCH[ANCH.length - 1], LAST_STOP = STOPS.length - 1;
     // the section ends just after the last stop (+0.15 screens of slack), so the next scroll moves on
-    section.style.height = `${(LASTA + 1.15) * 100}vh`;
-    section.style.height = `${(LASTA + 1.25) * 100}svh`;   // phones: the same unit as the stage, whatever the address bar does
+    // the section ends at the last stop: from there the stage scrolls away with the page, one band, nothing layered
+    section.style.height = `${(LASTA + 1) * 100}vh`;
+    section.style.height = `${(LASTA + 1) * 100}svh`;   // phones: the same unit as the stage, whatever the address bar does
     // CSS-style cubic-bezier: moving from the first frame, peak speed at ~0.2 s, a soft landing
     function bezier(x1, y1, x2, y2) {
       const c = (a, b, t) => 3 * a * (1 - t) ** 2 * t + 3 * b * (1 - t) * t * t + t ** 3;
@@ -1700,72 +1775,32 @@
         if (a.explode && a.k1 === 1) setTour(0, now);
       }
     }
-    // The plan is its own page after the last stop. On the way in the squares sweep up in its colour (desktop) or it
-    // slides up as a card (phones); then the tour is hidden (setPlan) and the plan scrolls natively, with nothing in
-    // it driving the tour. Only a fresh gesture up, started at its top, plays that backwards to the last stop.
-    const plan = $("#plan"), sheetC = $("#sheet"), sctx = sheetC.getContext("2d"), SHEET_MS = 850, FLY_MS = 650;
-    let sheetRun = 0, inPlan = false;
-    function drawSheet(v) {
-      if (phone) v = 0;   // phones have no squares: the plan comes in as a card
-      sheetC.classList.toggle("full", v >= 1);
-      if (sheetC.width) sheetC.width = 0;
-      if (v <= 0 || v >= 1 || !grid) return;
-      const s = Math.min(dpr, 2);
-      sheetC.width = Math.round(vw * s); sheetC.height = Math.round(vh * s);
-      sctx.scale(s, s);
-      sctx.fillStyle = getComputedStyle(plan).backgroundColor;
-      squares(sctx, v, vw / 2, vh * 1.05, grid.geometry());
+    // The plan is a plain section under the tour. The tour steps stop by stop; past the last stop the page
+    // scrolls natively, and the plan slides over the pinned stage on its own (margin-top: -25svh = the tail).
+    const plan = $("#plan");
+    // past the last stop, measured the same way scrollToP places it (a section edge can be a few px off with zoom: that locked Sensors)
+    const pastTour = () => !(PIN >= 0) && -section.getBoundingClientRect().top > (LASTA + 0.01) * stage.clientHeight;
+    let onPlan = false, caught = false, relT = 0;
+    // A native scroll (finger, flick, its momentum) coming up out of the plan can't be cancelled once it started, and
+    // animating against it fights it (felt laggy, then stuck). So it is stopped: the page can't scroll for a moment,
+    // it sits on the last stop, and lets go once the gesture is over.
+    function catchAtLast() {
+      caught = true;
+      document.documentElement.style.overflow = "hidden";
+      anim = null; scrollToP(LASTA); syncTo(LASTA);
+      releaseSoon();
     }
-    function setPlan(on) {   // the tour or the plan page, with no animation
-      inPlan = on;
-      document.body.classList.toggle("in-plan", on);
+    function releaseSoon() {
+      clearTimeout(relT);
+      relT = setTimeout(() => { if (held) return releaseSoon(); caught = false; document.documentElement.style.overflow = ""; }, 200);
+    }
+    function planState() {   // light page colours and no tour header while the plan fills the screen
+      const on = plan.getBoundingClientRect().top < vh * 0.5;
+      if (on === onPlan) return;
+      onPlan = on;
       document.body.classList.toggle("on-plan", on);
       barColour();
     }
-    // one transition, the squares (desktop) or the card (phones); input waits until it's done
-    function runSheet(to, done) {
-      const t0 = performance.now(), dur = reduce.matches ? 0 : phone ? FLY_MS : SHEET_MS;
-      cancelAnimationFrame(sheetRun);
-      anim = null; clearTimeout(idle);
-      lockUntil = t0 + dur + 100;
-      document.body.classList.add("sheeting");
-      const end = () => { sheetRun = 0; done?.(); document.body.classList.remove("sheeting"); };
-      if (phone) {
-        sheetRun = -1;
-        plan.classList.add("fly");
-        const a = plan.animate([{ transform: "translateY(100%)" }, { transform: "translateY(0)" }],
-          { duration: dur, easing: "cubic-bezier(0.32, 0.72, 0, 1)", direction: to ? "normal" : "reverse", fill: "forwards" });
-        a.finished.then(() => { end(); plan.classList.remove("fly"); a.cancel(); });
-        return;
-      }
-      const step = (now) => {
-        const x = dur ? clamp01((now - t0) / dur) : 1;
-        drawSheet(to ? x : 1 - x);
-        if (x < 1) { sheetRun = requestAnimationFrame(step); return; }
-        end();
-      };
-      sheetRun = requestAnimationFrame(step);
-    }
-    function planIn(focus) {
-      if (inPlan || sheetRun) return;
-      if (intro) skipIntro(performance.now());
-      runSheet(1, () => {
-        setPlan(true);
-        setY = 0; window.scrollTo(0, 0);
-        if (!phone) plan.classList.add("enter");   // on phones the card was the entrance
-        if (focus) plan.focus({ preventScroll: true });
-      });
-    }
-    function planOut() {
-      if (!inPlan || sheetRun) return;
-      plan.classList.remove("enter");
-      document.documentElement.style.overflow = "hidden";   // takes the page from the finger or its momentum (freeScroll)
-      if (phone) plan.classList.add("fly"); else drawSheet(1);   // cover the switch below
-      setPlan(false);
-      lastP = LASTA; scrollToP(LASTA); lastY = window.scrollY; syncTo(LASTA);
-      runSheet(0, freeScroll);
-    }
-    function freeScroll() { if (!held && !sheetRun) document.documentElement.style.overflow = ""; }
     // scrolling during the intro: take over from wherever the parts are
     function skipIntro(now) {
       if (intro.t0 != null) {
@@ -1784,13 +1819,11 @@
     function intent(d, now = performance.now()) {
       if (booting || (intro && intro.t0 == null)) return;   // still loading
       if (intro) skipIntro(now);
-      if (inPlan) { if (d < 0 && window.scrollY <= 1) planOut(); return; }
+      if (pastTour()) return;   // the page below the tour scrolls natively
       if (d > 0) {
         if (tour < 0) explodeTo(1, now);
         else if (tour < LAST_STOP) goStop(tour + 1, now);
-        else planIn();
-      } else if (progress() > LASTA + 0.004) goStop(LAST_STOP, now);   // between the two, after dragging the scrollbar
-      else if (tour > 0) goStop(tour - 1, now);
+      } else if (tour > 0) goStop(tour - 1, now);
       else if (tour === 0 || K > 0) explodeTo(0, now);
     }
     // a swipe or key during a move isn't lost: the last one runs as soon as that move allows
@@ -1801,22 +1834,21 @@
       queued = d;
     }
     function runQueued(now) {
-      if (now < lockUntil || anim?.explode || sheetRun) return requestAnimationFrame(runQueued);
+      if (now < lockUntil || anim?.explode) return requestAnimationFrame(runQueued);
       const d = queued;
       queued = 0;
-      if (d > 0 && inPlan) window.scrollBy({ top: 0.5 * vh, behavior: reduce.matches ? "auto" : "smooth" });   // made while the plan was arriving
-      else intent(d);
+      intent(d);
     }
-    // does a scroll in direction d belong to us? Inside the plan the page scrolls freely, except up at its top.
+    // does a scroll in direction d belong to the tour? Past the last stop (and down from it) the page scrolls natively.
     function engaged(d) {
-      if (PIN >= 0) return false;
-      if (inPlan) return d < 0 && window.scrollY <= 1;
+      if (PIN >= 0 || pastTour()) return false;
+      if (d > 0 && tour === LAST_STOP) return false;
       return d > 0 || tour >= 0 || K > 0;
     }
 
     // wheel and trackpad: one gesture = one step. A new gesture starts after a pause, or when the
     // deltas climb again in the middle of a momentum tail (a fresh flick).
-    let wT = 0, wUsed = false, wHist = [], wTop = false;
+    let wT = 0, wUsed = false, wHist = [], wNative = false;
     window.addEventListener("wheel", (ev) => {
       if (ev.ctrlKey || PIN >= 0 || closerOpen()) return;     // pinch zoom, or the closer look has it
       const dy = ev.deltaY * (ev.deltaMode === 1 ? 16 : ev.deltaMode === 2 ? window.innerHeight : 1);
@@ -1827,15 +1859,13 @@
       wT = ev.timeStamp;
       wHist.push(a);
       if (wHist.length > 5) wHist.shift();
+      if (caught) { releaseSoon(); if (ev.cancelable) ev.preventDefault(); return; }   // the rest of a gesture that ran into the tour
       const h = wHist, n = h.length;
       if (wUsed && now >= lockUntil && n >= 3 && h[n - 1] > h[n - 2] && h[n - 2] > h[n - 3] && h[n - 1] > 1.5 * Math.min(...h) && h[n - 1] >= 8) wUsed = false;
       if (now < lockUntil || wUsed) { ev.preventDefault(); return; }
-      if (inPlan) {   // the plan scrolls natively; only a gesture that starts at its top, going up, leaves it
-        if (fresh) wTop = window.scrollY <= 1;
-        if (d < 0 && wTop) { ev.preventDefault(); wUsed = true; planOut(); }
-        return;
-      }
+      if (fresh) wNative = !engaged(d);
       if (!engaged(d)) return;
+      if (wNative) return catchAtLast();   // a native scroll up from the plan ran into the tour: stop on the last stop
       ev.preventDefault();
       wUsed = true;
       intent(d, now);
@@ -1847,7 +1877,7 @@
     const KEYS = { ArrowDown: 1, PageDown: 1, " ": 1, ArrowUp: -1, PageUp: -1 };
     window.addEventListener("keydown", (ev) => {
       if (PIN >= 0 || closerOpen() || ev.metaKey || ev.ctrlKey || ev.altKey) return;
-      if (ev.key === "Home") { if (inPlan) return; ev.preventDefault(); goTop(); return; }
+      if (ev.key === "Home") { ev.preventDefault(); goTop(); return; }
       if (/^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName) || ev.target.isContentEditable) return;
       if (ev.key === " " && ev.target.closest("button, a")) return;
       let d = KEYS[ev.key];
@@ -1877,8 +1907,9 @@
 
     // anything else that moves the page (the scrollbar, End, find in page, a restored position, native
     // momentum coming up from the next section): follow it, then finish in the direction it went
-    let lastP = progress(), lastY = window.scrollY, idle = 0, dir = 1;
-    if (location.hash === "#plan" || plan.getBoundingClientRect().top <= 2) { setPlan(true); window.scrollTo(0, 0); }   // opened straight on the plan
+    let lastP = progress(), lastY = window.scrollY, idle = 0, dir = 1, wasPast = false;
+    if (location.hash === "#plan") window.scrollTo(0, plan.getBoundingClientRect().top + window.scrollY);   // opened on the plan: just go there
+    planState();
     function syncTo(p) {
       if (booting) return;
       const now = performance.now();
@@ -1887,9 +1918,9 @@
       requestRender();
     }
     function settle() {
-      if (booting || held || anim || sheetRun || inPlan || PIN >= 0) return;
+      if (booting || held || anim || PIN >= 0) return;
       const p = progress();
-      if (p > LASTA + 0.004) return dir > 0 ? planIn() : goStop(LAST_STOP);
+      if (pastTour()) return;   // past the last stop: native page, nothing to finish
       if (p <= 0.002 || p >= LASTA - 0.004) return;
       if (p < END - 0.01) return explodeTo(dir > 0 ? 1 : 0);
       if (ANCH.some((a) => Math.abs(p - a) < 0.004)) return;
@@ -1897,8 +1928,11 @@
       goStop(i - 1);
     }
     window.addEventListener("scroll", () => {
-      if (sheetRun || inPlan) return;   // a transition, or the plan's own native scroll
+      planState();
       const p = progress(), y = window.scrollY;
+      const past = pastTour();
+      if (past) { wasPast = true; lastP = p; lastY = y; return; }   // below the tour: plain page scroll, nothing to sync
+      if (wasPast) { wasPast = false; if (held !== "mouse") return catchAtLast(); }   // native scroll came up into the tour (not the scrollbar)
       if (y !== lastY) dir = Math.sign(y - lastY);   // from the page itself: p stops at the section's end
       lastY = y;
       const own = anim || Math.abs(window.scrollY - setY) < 2;   // our own scrollTo
@@ -1909,14 +1943,14 @@
       clearTimeout(idle);
       idle = setTimeout(settle, 120);
     }, { passive: true });
-    window.addEventListener("mousedown", (ev) => { if (!ev.target.closest("[data-act], .toc")) held = true; }, { passive: true });
+    window.addEventListener("mousedown", (ev) => { if (!ev.target.closest("[data-act], .toc")) held = "mouse"; }, { passive: true });
     for (const type of ["touchend", "touchcancel", "mouseup"])
-      window.addEventListener(type, () => { if (!held) return; held = false; freeScroll(); clearTimeout(idle); idle = setTimeout(settle, 120); }, { passive: true });
+      window.addEventListener(type, () => { if (!held) return; held = false; clearTimeout(idle); idle = setTimeout(settle, 120); }, { passive: true });
     let lastVW = window.innerWidth;
     window.addEventListener("resize", () => {
       resize();
       // a real resize (not a phone's URL bar): keep the page on the stop it shows
-      if (window.innerWidth !== lastVW && !anim && !inPlan && !(PIN >= 0) && tour >= 0) scrollToP(ANCH[tour + 1]);
+      if (window.innerWidth !== lastVW && !anim && !pastTour() && !(PIN >= 0) && tour >= 0) scrollToP(ANCH[tour + 1]);
       lastVW = window.innerWidth;
     });
 
@@ -1993,7 +2027,9 @@
 
     document.querySelector('header a[href="#plan"]').addEventListener("click", (ev) => {
       ev.preventDefault();
-      if (performance.now() >= lockUntil) planIn(true);
+      anim = null; queued = 0;
+      window.scrollTo(0, plan.getBoundingClientRect().top + window.scrollY);   // a plain jump, no scrubbing through the tour
+      plan.focus({ preventScroll: true });
     });
     tocItems.forEach((b, i) => b.addEventListener("click", () => { if (performance.now() >= lockUntil || !anim?.explode) goStop(i); }));
 
