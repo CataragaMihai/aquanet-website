@@ -353,7 +353,6 @@
     .sx-total > p:first-child { font-size: 17px; font-weight: 600; color: var(--n-fg); }
     .sx-total b { display: block; font-size: clamp(24px, 2.2vw, 32px); font-weight: 600; letter-spacing: -0.03em; color: var(--n-fg); font-variant-numeric: tabular-nums; }
     .sx-total > p:last-child { text-align: right; }
-    .sx-note { margin-top: 24px; }
 
     /* versions: the same rows on both sides, so they read across */
     .vs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(32px, 4vw, 64px); }
@@ -816,6 +815,11 @@
           <article class="slide" data-stop="1">
             <h3 class="ttl" style="--i:1">Runs on solar power</h3>
             <p class="lead" style="--i:2"><b>It needs no cable to the shore.</b> A 5 W panel on top will charge two batteries inside the buoy.</p>
+            <ul class="facts lg-only">
+              <li style="--i:3"><b>Panel</b><span>5 W at 6 V, held by four M3 stainless screws</span></li>
+              <li style="--i:4"><b>Charger</b><span>TP4056 module with protection</span></li>
+              <li style="--i:5"><b>Batteries</b><span>Two 18650 cells in parallel</span></li>
+            </ul>
             <ol class="legend" style="--i:3">
               <li><i class="n">1</i>5 W · 6 V poly panel</li>
               <li><i class="n">2</i>4 × M3 stainless</li>
@@ -890,7 +894,6 @@
       <section id="sensors" tabindex="-1" aria-labelledby="sxT">
         <div class="sec-head">
           <h2 class="ttl" id="sxT">The sensors</h2>
-          <p class="lead"><b>The probes are what AquaNet is for,</b> and most of what it costs. The first prototype carries four. Oxygen comes later.</p>
         </div>
         <ol class="sx-list">
           <li class="sx-row">
@@ -925,13 +928,12 @@
           <p><b>$233.90</b>Added later: oxygen and the industrial pH probe</p>
           <p><b>$321.20</b>The full set of five</p>
         </div>
-        <p class="fine sx-note">DFRobot list prices for one of each, checked on 21 December 2026, before shipping and tax. The full set uses the industrial pH probe in place of the first one. Electronics, chassis and circuit board are not included. Probe pictures are renders.</p>
       </section>
 
       <section id="versions" tabindex="-1" aria-labelledby="vsT">
         <div class="sec-head">
           <h2 class="ttl" id="vsT">Two ways to build the brain</h2>
-          <p class="lead"><b>The board can carry two modules, or one that does both jobs.</b> Both are being explored.</p>
+          <p class="lead">Both are being explored.</p>
         </div>
         <div class="vs-grid">
           <article class="vs-card">
@@ -943,7 +945,7 @@
           <article class="vs-card">
             <figure><img src="assets/plan/lmt.webp?v=2" width="720" height="446" alt="The LMT IoT Shortcut module" loading="lazy" decoding="async"><figcaption>Photo of the demo board</figcaption></figure>
             <h3>LMT IoT Shortcut</h3>
-            <p class="st">€30 list price, in euros</p>
+            <p class="st">€30 list price</p>
             <dl><div><dt>Modules</dt><dd>One, with its own processor</dd></div><div><dt>Network</dt><dd>LTE-M and NB-IoT</dd></div><div><dt>Location</dt><dd>GPS</dd></div><div><dt>Status</dt><dd>The demo board has arrived, not tested yet</dd></div></dl>
           </article>
         </div>
