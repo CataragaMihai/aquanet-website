@@ -20,7 +20,7 @@ const SLOW = Math.max(1, +new URLSearchParams(location.search).get("slow") || 1)
 export const PARTS = [
   { id: "sim800l", group: "Radio", name: "SIM800L", role: "2G modem",
     what: "Will send the readings over the 2G mobile network.",
-    specs: [["Bands", "850 / 900 / 1800 / 1900 MHz"], ["Supply", "3.4 – 4.4 V"], ["Peak", "≈ 2 A transmit bursts"]], link: "UART to the ESP32" },
+    specs: [["Bands", "850 / 900 / 1800 / 1900 MHz"], ["Supply", "3.4 to 4.4 V"], ["Peak", "≈ 2 A transmit bursts"]], link: "UART to the ESP32" },
   { id: "c1", group: "Radio", name: "1000 µF", role: "capacitor",
     what: "Stores charge beside the modem. The modem draws up to 2 A in short bursts, and this keeps the supply steady so it doesn't reset.",
     specs: [["Capacitance", "1000 µF"], ["Rating", "10 V · 105 °C"], ["Type", "Low-ESR electrolytic"]], link: "Across the modem's supply" },
@@ -35,16 +35,16 @@ export const PARTS = [
     specs: [["Shunt", "0.1 Ω (R100)"], ["Range", "±3.2 A, up to 26 V"], ["Bus", "I²C"]], link: "Between the panel and the charger" },
   { id: "mt3608", group: "Power", name: "MT3608", role: "5 V boost",
     what: "Steps the cells' 3.7 V up to a steady 5 V.",
-    specs: [["Input", "2 – 24 V"], ["Output", "Set to 5 V with the trimmer"], ["Switching", "1.2 MHz"]], link: "Cells in, 5 V out" },
-  { id: "ph", group: "Sensors", name: "pH", role: "SEN0169-V2",
-    what: "An industrial pH probe. Its signal board turns the probe's tiny voltage into one the ESP32 can read.",
-    specs: [["Range", "0 – 14 pH"], ["Accuracy", "±0.1 pH at 25 °C"], ["Output", "Analog"]], link: "J3 → ESP32" },
+    specs: [["Input", "2 to 24 V"], ["Output", "Set to 5 V with the trimmer"], ["Switching", "1.2 MHz"]], link: "Cells in, 5 V out" },
+  { id: "ph", group: "Sensors", name: "pH", role: "SEN0161-V2",
+    what: "A lab-grade pH probe for the first prototype; the industrial SEN0169-V2 replaces it later. Its signal board turns the probe's tiny voltage into one the ESP32 can read.",
+    specs: [["Range", "0 to 14 pH"], ["Accuracy", "±0.1 pH at 25 °C"], ["Output", "Analog"]], link: "J3 → ESP32" },
   { id: "do", group: "Sensors", name: "Dissolved O₂", role: "SEN0237-A",
-    what: "A galvanic oxygen probe: tells you whether fish could breathe in this water.",
-    specs: [["Range", "0 – 20 mg/L"], ["Response", "98 % within 90 s"], ["Output", "Analog"]], link: "J4 → ESP32" },
+    what: "A galvanic oxygen probe: tells you whether fish could breathe in this water. Added after the first prototype.",
+    specs: [["Range", "0 to 20 mg/L"], ["Response", "98 % within 90 s"], ["Output", "Analog"]], link: "J4 → ESP32" },
   { id: "ec", group: "Sensors", name: "Conductivity", role: "DFR0300",
     what: "Measures how well the water conducts electricity, a stand-in for how much is dissolved in it.",
-    specs: [["Range", "0 – 20 mS/cm"], ["Accuracy", "±5 % F.S."], ["Probe", "K = 1"]], link: "J5 → ESP32" },
+    specs: [["Range", "0 to 20 mS/cm"], ["Accuracy", "±5 % F.S."], ["Probe", "K = 1"]], link: "J5 → ESP32" },
   { id: "turb", group: "Sensors", name: "Turbidity", role: "SEN0189",
     what: "Shines light through the water: the cloudier it is, the less gets across.",
     specs: [["Supply", "5 V"], ["Response", "< 500 ms"], ["Output", "Analog or digital"]], link: "J6 → ESP32" },
@@ -61,7 +61,7 @@ const B = (x, y, z) => new THREE.Vector3(x - CENTRE[0], z - CENTRE[2], -(y - CEN
 // Signal: the order things happen in, as light arcs between parts (not literal traces).
 const FLOWS = [
   { name: "Power", cap: "Solar panel → INA219 → TP4056 → 2 × 18650 → MT3608 → ESP32", color: 0xf2c46d, nodes: [{ label: "Solar panel", at: B(0.152, 0.112, 0.03) }, "ina219", "tp4056", { label: "2 × 18650", at: B(0.0435, 0.0765, 0.006) }, "mt3608", "esp32"] },
-  { name: "Data", cap: "Five probes → ESP32 → SIM800L → 2G network", color: 0x8ee6c4, nodes: ["ph", "do", "ec", "turb", "ds18b20", "esp32", "sim800l", { label: "2G network", at: B(0.0088, 0.0935, 0.05) }], fan: 5 },
+  { name: "Data", cap: "Probes → ESP32 → SIM800L → 2G network", color: 0x8ee6c4, nodes: ["ph", "do", "ec", "turb", "ds18b20", "esp32", "sim800l", { label: "2G network", at: B(0.0088, 0.0935, 0.05) }], fan: 5 },
 ];
 
 // ---------- state ----------
@@ -639,7 +639,7 @@ function stepSignal(now) {
     if (on && S.cur !== p) {
       S.cur = p; ui.caption.textContent = capOf(p.f);
       sigLabels.forEach((l) => l.remove());
-      sigLabels = p.f.nodes.filter((n) => typeof n !== "string").map((n) => { const el = document.createElement("span"); el.className = "tag n cl-sig"; el.textContent = n.label; el._at = n.at; ui.tags.append(el); return el; });
+      // parts that aren't on the board (panel, cells, network) are named in the caption, not floated over the board
     }
   }
   // the part at the end of each drawn hop lights up in the flow's colour
@@ -768,10 +768,9 @@ function showDetail(id) {
   const p = byId[id], i = PARTS.indexOf(p);
   ui.detail.innerHTML = `
     <button type="button" class="cl-back" data-act="back"><i class="ph ph-arrow-left" aria-hidden="true"></i>All parts</button>
-    <h3 class="cl-name">${p.name} <em>${p.role}</em></h3>
+    <h3 class="cl-name">${p.name}<span class="cl-role">${p.role}</span></h3>
     <p class="cl-what">${p.what}</p>
-    <dl class="cl-specs">${p.specs.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
-    <p class="cl-link"><span>Connects</span>${p.link}</p>
+    <dl class="cl-specs">${[...p.specs, ["Connects", p.link]].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
     <div class="cl-step"><button type="button" data-act="prev" aria-label="Previous part"><i class="ph ph-caret-left" aria-hidden="true"></i></button><button type="button" data-act="next" aria-label="Next part"><i class="ph ph-caret-right" aria-hidden="true"></i></button></div>`;
   if (!ui.dlg.classList.contains("has-detail")) listTop = ui.side.scrollTop;
   ui.dlg.classList.add("has-detail");

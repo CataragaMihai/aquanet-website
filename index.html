@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AquaNet</title>
   <meta name="description" content="AquaNet is a solar-powered buoy designed to measure water quality. See every part in 3D, the plan and the cost.">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#050e0d">
   <link rel="icon" href="assets/meta/icon.svg?v=2" type="image/svg+xml">
   <link rel="icon" href="assets/meta/icon-32.png?v=2" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="assets/meta/apple-touch-icon.png?v=2">
@@ -34,7 +34,8 @@
   <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
   <style>
     :root {
-      --bg: #000000;
+      --bg: #050e0d;          /* the hero: night water, not pure black */
+      --hero: #050e0d;
       --fg: #e9edec;
       --muted: #8d9694;
       --accent: #14b8a6;
@@ -60,7 +61,8 @@
     [data-theme="lake"] {
       --m-bg: #062a25; --m-glow: #0f4a40; --m-ink: #ede8da; --m-muted: rgba(237, 232, 218, 0.7);
       --m-faint: rgba(237, 232, 218, 0.16); --m-accent: #8ee6c4; --m-tag: #ede8da; --m-tag-fg: #062a25;
-      --n-bg: #eeeae0; --n-fg: #111412; --n-muted: rgba(17, 20, 18, 0.62);
+      /* V2: the light sections are pale lake water, not paper cream; ink is the lake's deepest green */
+      --n-bg: #e4ece7; --n-fg: #0b1f1b; --n-muted: #4a5d57; --n-accent: #0b5345;
     }
     @property --s { syntax: "<number>"; inherits: false; initial-value: 1; }   /* a pin's own scale (placePins) */
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -90,11 +92,20 @@
       background: linear-gradient(180deg, rgba(231, 235, 239, 0.14), rgba(231, 235, 239, 0.04)); box-shadow: inset 0 0 0 1px rgba(231, 235, 239, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.1);
       -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
     header nav a { position: relative; display: flex; align-items: center; padding: 0 17px; border-radius: 999px; color: inherit; text-decoration: none; }
-    header nav .chip { position: absolute; top: 5px; bottom: 5px; left: var(--l, 5px); right: var(--r, 50%); border-radius: 999px; opacity: 0; background: rgba(231, 235, 239, 0.2); box-shadow: inset 0 0 0 1px rgba(231, 235, 239, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.14); transition: opacity 250ms ease-out, left 620ms var(--ease-out) 90ms, right 340ms var(--ease-out); }
-    header nav.back .chip { transition: opacity 250ms ease-out, left 340ms var(--ease-out), right 620ms var(--ease-out) 90ms; }
+    header nav .chip { position: absolute; top: 5px; bottom: 5px; left: var(--l, 5px); right: var(--r, 50%); border-radius: 999px; opacity: 0; background: rgba(231, 235, 239, 0.2); box-shadow: inset 0 0 0 1px rgba(231, 235, 239, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.14); transition: opacity 200ms ease-out, left 280ms var(--ease-out) 40ms, right 200ms var(--ease-out); }
+    header nav.back .chip { transition: opacity 200ms ease-out, left 200ms var(--ease-out), right 280ms var(--ease-out) 40ms; }
     header nav.at .chip { opacity: 1; }
     #plan:focus { outline: none; }   /* focus lands here from the nav link; the section is not a control */
-    body.on-plan header, body.on-plan .toc { opacity: 0; visibility: hidden; }   /* the light section has its own title */
+    body.on-plan .toc { opacity: 0; visibility: hidden; }
+    /* the header stays on the light sections, in dark ink on a pale glass */
+    body.on-plan header { color: var(--n-fg); }
+    /* the light pages scroll under the header: a soft wash keeps the brand readable over text */
+    header::before { content: ""; position: absolute; inset: 0 0 -16px; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 200ms var(--ease-out);
+      background: linear-gradient(var(--n-bg) 55%, color-mix(in srgb, var(--n-bg) 0%, transparent)); }
+    body.on-plan header::before { opacity: 1; }
+    body.on-plan header nav { background: color-mix(in srgb, var(--n-bg) 72%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-fg) 14%, transparent); }
+    body.on-plan header nav .chip { background: color-mix(in srgb, var(--n-fg) 9%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-fg) 12%, transparent); }
+    body.on-plan :focus-visible { outline-color: var(--n-fg); }
     body.flooded header { color: var(--m-ink); }
 
     .btn {
@@ -115,7 +126,7 @@
     .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
     /* the black under the squares. iPhone Safari paints the strips behind its bars with whatever full-width background touches
        the screen's edge, so there it stops 8 px short and the page's own colour (--bg) reaches the bars */
-    .stage::before { content: ""; position: absolute; inset: 0; background: #000; }
+    .stage::before { content: ""; position: absolute; inset: 0; background: var(--hero); }
     @supports (-webkit-touch-callout: none) { .stage::before { inset: 8px 0; } }
     /* iPhone Safari tints its bars from fixed full-width parts at the screen's edges and re-reads them only on a finger
        scroll, which the tour replaces: these strips carry the colour of the part you're in (barColour swaps them) */
@@ -150,8 +161,7 @@
     .word-pre { position: absolute; left: var(--px, 5vw); top: var(--py, 50%); translate: 0 -100%; display: flex; font-size: var(--pfs, 4vw); }
     :is(.word, .word-pre) span {
       display: inline-block; padding: 0.06em 0;
-      background: linear-gradient(180deg, #e7ebef 0%, rgba(231, 235, 239, 0.6) 55%, rgba(231, 235, 239, 0.05) 100%);
-      -webkit-background-clip: text; background-clip: text; color: transparent;
+      color: #dbe5e1;
       opacity: 0.075;
     }
     :is(.word, .word-pre).on span { animation: ignite 1s linear forwards; animation-delay: calc(var(--i) * 55ms); }
@@ -162,11 +172,12 @@
     body.ready .rise { opacity: 1; transform: none; }
     .cta { position: absolute; z-index: 6; left: 20px; right: 20px; bottom: clamp(24px, 4.5vh, 48px); display: flex; flex-direction: column; align-items: center; pointer-events: none; }
     /* the call to action: arrives once the buoy is on, the arrow keeps nudging toward the scroll */
-    .cta-in { pointer-events: auto; opacity: 0; transform: translateY(16px) scale(0.97); filter: blur(6px); transition: opacity 0.6s var(--ease-out), transform 0.8s var(--ease-out), filter 0.6s var(--ease-out); }
+    .cta-in { pointer-events: auto; opacity: 0; transform: translateY(12px) scale(0.97); transition: opacity 400ms var(--ease-out), transform 500ms var(--ease-out); }
     body.cta-on .cta-in { opacity: 1; transform: none; filter: none; }
     /* same light as THIS IS / AQUANET: a pale, half-transparent glass pill with gradient lettering */
-    .hop { position: relative; display: inline-block; animation: hop 3.6s var(--ease-out) 1.6s infinite; }
-    .hop::after { content: ""; position: absolute; inset: 0; border-radius: 999px; pointer-events: none; box-shadow: 0 0 0 1px rgba(231, 235, 239, 0.4); opacity: 0; animation: ring 3.6s var(--ease-out) 1.6s infinite; }
+    /* one hop toward the scroll, once, a second after it arrives */
+    .hop { position: relative; display: inline-block; animation: hop 1.1s var(--ease-out) 1s 1 both; }
+    .hop::after { content: ""; position: absolute; inset: 0; border-radius: 999px; pointer-events: none; box-shadow: 0 0 0 1px rgba(231, 235, 239, 0.4); opacity: 0; animation: ring 1.1s var(--ease-out) 1s 1 both; }
     .go {
       height: 54px; padding: 0 7px 0 24px; gap: 16px; font-size: 15.5px; font-weight: 500; letter-spacing: -0.01em; color: #e7ebef;
       background: linear-gradient(180deg, rgba(231, 235, 239, 0.16), rgba(231, 235, 239, 0.05));
@@ -174,14 +185,14 @@
       -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
       transition: transform 0.15s var(--ease), background-color 0.2s, box-shadow 0.2s;
     }
-    .go .lbl { background: linear-gradient(180deg, #f2f5f7 0%, rgba(231, 235, 239, 0.72) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .go .lbl { color: inherit; }
     .go:hover { background: linear-gradient(180deg, rgba(231, 235, 239, 0.24), rgba(231, 235, 239, 0.08)); }
     .go .chip { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: rgba(231, 235, 239, 0.14); box-shadow: inset 0 0 0 1px rgba(231, 235, 239, 0.18); color: #e7ebef; transition: background-color 0.2s ease, transform 0.2s var(--ease-out); }
-    .go .chip i { font-size: 17px; animation: nudge 3.6s var(--ease-out) 1.6s infinite; }
+    .go .chip i { font-size: 17px; animation: nudge 1.1s var(--ease-out) 1s 1 both; }
     /* every few seconds: a little hop toward the scroll, the arrow dives, a ring breathes out */
-    @keyframes hop { 0%, 62%, 100% { transform: none; } 68% { transform: translateY(-4px); } 76% { transform: translateY(3px); } 84% { transform: translateY(-1px); } 90% { transform: none; } }
-    @keyframes ring { 0%, 64% { opacity: 0; transform: scale(1); } 68% { opacity: 1; transform: scale(1); } 96%, 100% { opacity: 0; transform: scale(1.18, 1.5); } }
-    @keyframes nudge { 0%, 64% { transform: translateY(0); opacity: 1; } 74% { transform: translateY(150%); opacity: 0; } 75% { transform: translateY(-150%); opacity: 0; } 86%, 100% { transform: translateY(0); opacity: 1; } }
+    @keyframes hop { 0%, 100% { transform: none; } 16% { transform: translateY(-4px); } 36% { transform: translateY(3px); } 56% { transform: translateY(-1px); } 72% { transform: none; } }
+    @keyframes ring { 0%, 6% { opacity: 0; transform: scale(1); } 16% { opacity: 1; transform: scale(1); } 90%, 100% { opacity: 0; transform: scale(1.18, 1.5); } }
+    @keyframes nudge { 0%, 10% { transform: translateY(0); opacity: 1; } 30% { transform: translateY(150%); opacity: 0; } 31% { transform: translateY(-150%); opacity: 0; } 56%, 100% { transform: translateY(0); opacity: 1; } }
     @media (hover: hover) and (pointer: fine) { .go:hover .chip { transform: scale(1.06); background: rgba(231, 235, 239, 0.26); } }
     .btn.go:hover i { transform: none; }
 
@@ -199,11 +210,6 @@
       #skel { --mid: calc(50svh - clamp(24px, 4.5vh, 48px) / 2); top: var(--y, calc(var(--mid) - min(8svh, max(0px, var(--mid) - 38.4vw - 130px)))); }
     }
     #skel canvas { display: block; width: 100%; height: 100%; }
-    /* the word and a hairline under the squares; the line fills with the same --p as the squares */
-    #skel .ld { position: absolute; left: 50%; top: calc(100% + 20px); translate: -50% 0; width: 132px; font: 500 11px/1 var(--mono); letter-spacing: 0.16em; text-transform: uppercase; text-align: center; color: rgba(231, 235, 239, 0.62); transition: opacity 300ms ease-out; }
-    #skel .ld i { display: block; height: 2px; margin-top: 12px; border-radius: 2px; background: rgba(231, 235, 239, 0.14); overflow: hidden; }
-    #skel .ld i::after { content: ""; display: block; height: 100%; background: #e7ebef; transform-origin: left; transform: scaleX(var(--p, 0)); transition: transform 400ms var(--ease-out); }
-    body:is(.playing, .live) #skel .ld { opacity: 0; }
     @keyframes sheen { from { background-position: 100% 0; } to { background-position: 0 0; } }
     body:is(.playing, .live) #skel { visibility: hidden; transition: visibility 0s 600ms; }   /* once the squares have opened */
     .js body:not(.live) .words { visibility: hidden; }
@@ -216,21 +222,23 @@
     /* ---------- the tour: copy on the left, the product zooms on the right ---------- */
     .copy { position: absolute; z-index: 5; left: var(--gut); top: 0; bottom: 0; width: min(34vw, 500px); color: var(--m-ink); pointer-events: none; }
     .copy.wide { width: min(46vw, 720px); }
-    .slide { position: absolute; left: 0; right: 0; top: 50%; translate: 0 -50%; opacity: 0; visibility: hidden; transition: opacity 160ms ease-out, visibility 0s linear 160ms; }
-    .slide.on { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 360ms var(--ease-out) 120ms, visibility 0s; }
-    :is(.slide, .facts) > * { transform: translateY(14px); transition: transform 160ms ease-out; }
-    .slide.on > *, .slide.on .facts > * { transform: none; transition: transform 700ms var(--ease-out) calc(140ms + var(--i, 0) * 60ms); }
+    /* every stop's copy starts on the same line (--anchor), whatever its length */
+    .copy { --anchor: clamp(112px, 22vh, 220px); }
+    .slide { position: absolute; left: 0; right: 0; top: var(--anchor); opacity: 0; visibility: hidden; transition: opacity 150ms ease-out, visibility 0s linear 150ms; }
+    .slide.on { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 280ms var(--ease-out) 100ms, visibility 0s; }
+    :is(.slide, .facts) > * { transform: translateY(10px); transition: transform 150ms ease-out; }
+    .slide.on > *, .slide.on .facts > * { transform: none; transition: transform 420ms var(--ease-out) calc(100ms + var(--i, 0) * 45ms); }
 
     /* THE magic / HAPPENS / HERE : the hero's lockup, one floor down */
-    .hl { font-family: "Syne", sans-serif; font-weight: 800; text-transform: uppercase; letter-spacing: -0.035em; }
+    .hl { font-family: var(--font); font-weight: 600; letter-spacing: -0.05em; }
     .head { --hfs: 96px; }   /* fitted to the column in layout() */
-    .hl { font-size: var(--hfs); line-height: 0.86; }
+    .hl { font-size: var(--hfs); line-height: 0.92; }
     .line { display: block; overflow: hidden; padding: 0.24em 0.12em 0.3em 0; margin: -0.2em 0 -0.3em; }
     .line > span { display: inline-block; transform: translateY(190%); transition: transform 200ms ease-out; }
-    .slide.on .line > span { transform: none; transition: transform 900ms var(--ease-out) calc(160ms + var(--i) * 90ms); }
+    .slide.on .line > span { transform: none; transition: transform 600ms var(--ease-out) calc(120ms + var(--i) * 60ms); }
     .slide.head > * { transform: none; transition: none; }
     em { font-family: var(--serif); font-style: italic; font-weight: 400; text-transform: none; letter-spacing: -0.01em; color: var(--m-accent); }
-    .hl em { font-size: 1.22em; line-height: 0; }
+    .hl em { font-size: 1.1em; line-height: 0; letter-spacing: -0.02em; }
     [data-theme="paper"] em { color: var(--m-accent); }
     .head .lead { opacity: 0; transition: opacity 200ms ease-out; }
     .slide.on:is(.head) .lead { opacity: 1; transition: opacity 400ms var(--ease-out) 150ms; }
@@ -241,16 +249,17 @@
     .body { margin-top: 20px; max-width: 30em; font-size: 17px; line-height: 1.55; color: var(--m-muted); }
 
     /* the tour's text: a title that fills the column, a lead in two tones, then facts shaped by the content */
-    .slide .ttl { font-size: clamp(44px, min(5.9vw, 10vh), 90px); line-height: 0.94; letter-spacing: -0.045em; }
-    .slide[data-stop="4"] .ttl { font-size: clamp(38px, min(5vw, 8.4vh), 80px); }   /* clear of the hull, which reaches further left here */
-    .lead { margin-top: 28px; max-width: 24em; font-size: clamp(19px, 1.6vw, 24px); line-height: 1.4; letter-spacing: -0.01em; text-wrap: balance; color: var(--m-muted); }
+    /* one display size for every title on the page: tour stops and sections alike */
+    .ttl, .slide .ttl { font-size: clamp(40px, min(5vw, 9vh), 76px); line-height: 0.96; letter-spacing: -0.045em; font-weight: 600; }
+    .lead { margin-top: 24px; max-width: 24em; font-size: clamp(19px, 1.6vw, 24px); line-height: 1.4; letter-spacing: -0.01em; text-wrap: balance; color: var(--m-muted); }
     .lead b { font-weight: 500; color: var(--m-ink); }
-    .facts { list-style: none; margin-top: 32px; font-size: 16px; line-height: 1.4; }
+    .facts { list-style: none; margin-top: 28px; font-size: 16px; line-height: 1.4; }
     .facts li { position: relative; display: grid; grid-template-columns: var(--term, 7.5em) 1fr; align-items: baseline; padding: 11px 0; }
     .facts b { font-size: 17px; font-weight: 500; letter-spacing: -0.01em; }
     .facts span { color: var(--m-muted); text-wrap: balance; }
+    .facts .rd-line { font: 500 14px/1.4 var(--mono); letter-spacing: -0.01em; color: var(--m-ink); }   /* a reading: the one place mono shows in the tour copy */
     .facts li::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--m-ink); opacity: 0.2; transform: scaleX(0); transform-origin: 0 50%; transition: transform 160ms ease-out; }
-    .slide.on .facts li::before { transform: none; transition: transform 900ms var(--ease-out) calc(200ms + var(--i) * 60ms); }
+    .slide.on .facts li::before { transform: none; transition: transform 500ms var(--ease-out) calc(140ms + var(--i) * 45ms); }
     /* the route a reading takes: stops on a line, drawn downward */
     .path li { padding: 7px 0 7px 28px; grid-template-columns: 6em 1fr; }
     .path li::before { left: 4px; right: auto; top: 19px; width: 1px; height: 100%; opacity: 0.45; transform: scaleY(0); transform-origin: 50% 0; }
@@ -267,13 +276,13 @@
     #pins { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
     #leaders { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
     #leaders line { stroke: var(--m-ink); stroke-width: 1; opacity: 0; transition: opacity 150ms ease-out; }
-    #leaders line.on { opacity: 0.6; transition: opacity 300ms var(--ease-out) var(--d); }
+    #leaders line.on { opacity: 0.45; transition: opacity 260ms var(--ease-out) var(--d); }
     .dot, .tag { position: absolute; left: 0; top: 0; opacity: 0; --s: 0.9; transition: opacity 150ms ease-out, --s 150ms ease-out; }
-    :is(.dot, .tag).on { opacity: 1; --s: 1; transition: opacity 300ms var(--ease-out) var(--d), --s 350ms var(--ease-out) var(--d); }
-    .dot { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: var(--m-tag); box-shadow: 0 0 0 3px color-mix(in srgb, var(--m-bg) 70%, transparent), 0 0 0 4px var(--m-tag); }
+    :is(.dot, .tag).on { opacity: 1; --s: 1; transition: opacity 260ms var(--ease-out) var(--d), --s 260ms var(--ease-out) var(--d); }
+    .dot { width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--m-tag); box-shadow: 0 0 0 2px color-mix(in srgb, var(--m-bg) 70%, transparent); }
     .dot.num { width: 22px; height: 22px; margin: -11px 0 0 -11px; display: grid; place-items: center; font: 500 11px/1 var(--mono); color: var(--m-tag-fg); box-shadow: 0 0 0 2px color-mix(in srgb, var(--m-bg) 80%, transparent); pointer-events: auto; cursor: default; }
-    .tag { padding: 6px 9px; border-radius: 7px; background: var(--m-tag); color: var(--m-tag-fg); white-space: nowrap; font: 500 11.5px/1.25 var(--mono); letter-spacing: 0.03em; text-transform: uppercase; }
-    .tag small { display: block; font-size: 10.5px; opacity: 0.7; }
+    .tag { padding: 6px 10px 7px; border-radius: 8px; background: var(--m-tag); color: var(--m-tag-fg); white-space: nowrap; font: 500 13px/1.25 var(--font); letter-spacing: -0.005em; }
+    .tag small { display: block; margin-top: 1px; font: 500 10.5px/1.3 var(--mono); letter-spacing: 0.02em; opacity: 0.66; }
     .tag .keep { text-transform: none; }
     .tag.n { translate: -50% calc(-100% - 2px); transform-origin: 50% 100%; text-align: center; }
     .tag.s { translate: -50% 2px; transform-origin: 50% 0; text-align: center; }
@@ -284,94 +293,151 @@
     .toc { position: absolute; z-index: 6; left: calc(var(--gut) - 7px); bottom: 26px; display: flex; height: 54px; padding: 7px; border-radius: 999px; opacity: 0; visibility: hidden; transform: translateY(12px) scale(0.97);
       background: linear-gradient(180deg, rgba(231, 235, 239, 0.16), rgba(231, 235, 239, 0.05)); box-shadow: inset 0 0 0 1px rgba(231, 235, 239, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.12);
       -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: opacity 200ms ease-out, transform 200ms ease-out, visibility 0s linear 200ms; }
-    .toc.on { opacity: 1; visibility: visible; transform: none; transition: opacity 400ms var(--ease-out) 300ms, transform 600ms var(--ease-out) 300ms, visibility 0s 300ms; }
+    .toc.on { opacity: 1; visibility: visible; transform: none; transition: opacity 260ms var(--ease-out) 200ms, transform 300ms var(--ease-out) 200ms, visibility 0s 200ms; }
     /* its two edges move at different speeds, so it stretches toward the next stop and snaps shut */
-    .toc .chip { position: absolute; top: 7px; bottom: 7px; left: var(--l, 7px); right: var(--r, 50%); border-radius: 999px; background: rgba(231, 235, 239, 0.2); box-shadow: inset 0 0 0 1px rgba(231, 235, 239, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.14); transition: left 620ms var(--ease-out) 90ms, right 340ms var(--ease-out); }
-    .toc.back .chip { transition: left 340ms var(--ease-out), right 620ms var(--ease-out) 90ms; }
-    .toc .chip.hit::after { content: ""; position: absolute; inset: 0; border-radius: 999px; box-shadow: 0 0 0 1px rgba(231, 235, 239, 0.5); animation: toc-ring 700ms var(--ease-out) 380ms both; }
+    .toc .chip { position: absolute; top: 7px; bottom: 7px; left: var(--l, 7px); right: var(--r, 50%); border-radius: 999px; background: rgba(231, 235, 239, 0.2); box-shadow: inset 0 0 0 1px rgba(231, 235, 239, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.14); transition: left 280ms var(--ease-out) 40ms, right 200ms var(--ease-out); }
+    .toc.back .chip { transition: left 200ms var(--ease-out), right 280ms var(--ease-out) 40ms; }
+    .toc .chip.hit::after { content: ""; position: absolute; inset: 0; border-radius: 999px; box-shadow: 0 0 0 1px rgba(231, 235, 239, 0.5); animation: toc-ring 420ms var(--ease-out) 240ms both; }
     @keyframes toc-ring { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(1.14, 1.5); } }
     .toc button { position: relative; border: 0; background: none; cursor: pointer; padding: 0 18px; border-radius: 999px; font: 500 15px/1 var(--font); letter-spacing: -0.01em; color: var(--m-muted); transition: color 250ms ease, transform 150ms var(--ease-out); }
     .toc button:active { transform: scale(0.96); }
     .toc button[aria-current="true"] { color: var(--m-ink); }
     @media (hover: hover) and (pointer: fine) { .toc button:hover { color: var(--m-ink); } }
 
-    /* the next section: a colour block, Wispr-style rounded top */
-    .after { position: relative; background: var(--n-bg); color: var(--n-fg); padding: clamp(72px, 12vh, 140px) var(--gut) 80px; min-height: 80vh; }
-    .after .ttl { max-width: 12em; }
+    /* ---------- after the tour: film, sensors, versions, where it stands, footer ----------
+       One pale lake-green band in the tour's type: same display size for every title, the same lead and the same
+       ruled rows; mono only for part numbers and readings. Each section keeps its own layout. */
+    .after { position: relative; background: var(--n-bg); color: var(--n-fg); padding: clamp(96px, 14vh, 160px) var(--gut) clamp(96px, 14vh, 160px);
+      --n-line: color-mix(in srgb, var(--n-fg) 15%, transparent); --n-dim: color-mix(in srgb, var(--n-fg) 6%, var(--n-bg)); }
+    .after > section ~ section { margin-top: clamp(112px, 16vh, 184px); }
+    .after section { scroll-margin-top: 72px; }
+    .after section:focus { outline: none; }
     .after em { color: inherit; }
-    .after .body { color: var(--n-muted); }
-    .after .ttl.small { margin-top: clamp(64px, 10vh, 104px); max-width: none; font-size: clamp(26px, 2.6vw, 38px); }
-    .after { --n-line: color-mix(in srgb, var(--n-fg) 16%, transparent); --n-dim: color-mix(in srgb, var(--n-fg) 7%, var(--n-bg)); }
+    .after .lead { color: var(--n-muted); }
+    .after .lead b { color: var(--n-fg); }
     .after :focus-visible { outline-color: var(--n-fg); }
-    /* film on the left in a rig (ruled card, mono label row); on the right the Syne headline and the four stages as a timed sequence */
-    .film { display: grid; grid-template-columns: minmax(0, 600px) minmax(0, 1fr); grid-template-areas: "rig head" "rig steps"; column-gap: clamp(48px, 7vw, 112px); row-gap: 32px; margin: 0 0 clamp(72px, 12vh, 140px); }
-    .film-head { grid-area: head; align-self: end; }
-    .film-ttl { margin: 0; font-size: clamp(40px, 4vw, 64px); line-height: 0.9; }   /* Syne is wide: AQUANET at 4vw fills the column, no more */
-    .film-head .body { margin: 18px 0 0; max-width: 24em; }
-    .film-rig { grid-area: rig; align-self: center; padding: 10px; border: 1px solid var(--n-line); border-radius: 26px; background: color-mix(in srgb, var(--n-fg) 3%, var(--n-bg)); box-shadow: 0 30px 60px -40px color-mix(in srgb, var(--n-fg) 35%, transparent); text-align: left; }
-    .film-meta { display: flex; justify-content: space-between; align-items: center; padding: 2px 8px 10px; font: 500 11.5px/1.25 var(--mono); letter-spacing: 0.03em; text-transform: uppercase; color: var(--n-muted); }
+    .sec-head { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 24px clamp(32px, 6vw, 96px); align-items: end; margin-bottom: clamp(40px, 6vh, 64px); }
+    .sec-head .lead { margin: 0; max-width: 26em; }
+    .after .ttl { max-width: 13em; }
+    code { font: 500 0.8em/1.3 var(--mono); letter-spacing: 0.01em; }
+    .rd { font: 500 1em/1.2 var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+    .fine { font-size: 14px; line-height: 1.5; color: var(--n-muted); max-width: 62em; }
+    #plan img.wait { background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--n-bg) 55%, transparent) 50%, transparent 70%) 0 0 / 300% 100% var(--n-dim); animation: sheen 1.7s ease-in-out infinite; }
+
+    /* film: the buoy on the lake, a day in four scenes; the scene playing fills its rule */
+    .film { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: clamp(32px, 6vw, 96px); align-items: center; }
+    .film-rig { padding: 10px; border: 1px solid var(--n-line); border-radius: 26px; background: color-mix(in srgb, var(--n-fg) 3%, var(--n-bg)); box-shadow: 0 30px 60px -40px color-mix(in srgb, var(--n-fg) 35%, transparent); }
+    .film-meta { display: flex; justify-content: space-between; align-items: center; padding: 2px 8px 10px; font: 500 12px/1.25 var(--mono); letter-spacing: 0.02em; color: var(--n-muted); }
     .film-meta .live::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; background: currentColor; vertical-align: 1px; opacity: 0.45; transition: opacity 300ms var(--ease-out); }
     .film-rig.playing .live { color: var(--n-fg); }
     .film-meta .clock { color: var(--n-fg); font-variant-numeric: tabular-nums; }
     .film-frame { aspect-ratio: 16 / 9; border-radius: 17px; overflow: hidden; background: var(--n-dim); }
     .film-frame video { display: block; width: 100%; height: 100%; object-fit: cover; }
-    .film-steps { grid-area: steps; align-self: start; list-style: none; margin: 0; padding: 0; max-width: 460px; }
-    @media (prefers-reduced-motion: no-preference) {
-      .film-rig.playing .live::before { animation: live 1.6s ease-in-out infinite; }
-      @keyframes live { 50% { opacity: 1; } }
-      @supports (animation-timeline: view()) {   /* rises and settles as it scrolls in */
-        .film-rig { animation: rig-in linear both; animation-timeline: view(); animation-range: entry 5% cover 35%; }
-        @keyframes rig-in { from { transform: translateY(56px) scale(0.95); opacity: 0.35; } }
-      }
-    }
-    /* each stage: number, Syne name, the time on the buoy's screen; its top rule fills while its scene plays */
-    .film-steps li { position: relative; display: grid; grid-template-columns: 2.6em 1fr auto; align-items: baseline; column-gap: 8px; padding: 14px 0 15px; border-top: 1px solid var(--n-line); color: var(--n-muted); transition: color 300ms var(--ease-out); }
+    .film-steps { list-style: none; }
+    .film-steps li { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: baseline; column-gap: 12px; padding: 14px 0 15px; border-top: 1px solid var(--n-line); color: var(--n-muted); transition: color 250ms var(--ease-out); }
     .film-steps li:last-child { border-bottom: 1px solid var(--n-line); }
     .film-steps li::before { content: ""; position: absolute; top: -1px; left: 0; right: 0; height: 2px; background: var(--n-fg); transform-origin: left; transform: scaleX(var(--p, 0)); }
     .film-steps li.on { color: var(--n-fg); }
-    .film-steps i, .film-steps time { font: 500 11.5px/1 var(--mono); letter-spacing: 0.03em; font-style: normal; font-variant-numeric: tabular-nums; }
-    .film-steps b { font-family: "Syne", sans-serif; font-weight: 800; text-transform: uppercase; letter-spacing: -0.02em; font-size: clamp(20px, 1.8vw, 26px); line-height: 1; }
-    .film-steps span { grid-column: 2 / -1; margin-top: 6px; font-size: 15px; }
-    @media (max-width: 1000px) {   /* too narrow for side by side: headline, film, stages */
-      .film { grid-template-columns: minmax(0, 640px); grid-template-areas: "head" "rig" "steps"; justify-content: center; row-gap: 28px; }
-      .film-steps { max-width: none; }
-    }
-    .pl-top { display: grid; grid-template-columns: 7fr 5fr; gap: clamp(32px, 6vw, 96px); align-items: end; }
-    .pl-state div { display: grid; grid-template-columns: 6em 1fr; gap: 12px; padding: 13px 0; border-top: 1px solid var(--n-line); font-size: 16px; line-height: 1.4; }
-    .pl-state dt { color: var(--n-muted); }
-    .pl-steps { list-style: none; margin-top: 30px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 0 20px; counter-reset: s; }
-    .pl-steps li { counter-increment: s; position: relative; padding-top: 22px; border-top: 1px solid var(--n-line); }
-    .pl-steps li::before { content: counter(s); position: absolute; top: -13px; left: 0; width: 25px; height: 25px; display: grid; place-items: center; border-radius: 50%; font: 500 12px/1 var(--mono); background: var(--n-bg); box-shadow: inset 0 0 0 1px var(--n-fg); }
-    .pl-steps li.next::before { background: var(--n-fg); color: var(--n-bg); }
-    .pl-steps b, .pl-boards b { display: block; font-weight: 600; font-size: 17px; line-height: 1.3; }
-    .pl-steps span, .pl-boards span { display: block; margin-top: 4px; font-size: 15px; line-height: 1.45; color: var(--n-muted); }
-    .pl-boards { margin-top: 28px; display: grid; grid-template-columns: 7fr 5fr; gap: clamp(20px, 3vw, 48px); align-items: start; }
-    .pl-boards img { display: block; width: 100%; height: clamp(180px, 22vw, 320px); object-fit: cover; border-radius: 22px; background: #101010; }
-    .pl-boards figcaption { margin-top: 14px; max-width: 34em; }
-    .pl-boards .price { display: inline-block; margin-left: 8px; padding: 3px 9px; border-radius: 999px; font: 500 13px/1.3 var(--mono); font-style: normal; vertical-align: 1px; background: var(--n-fg); color: var(--n-bg); }
-    .pl-cost { width: 100%; margin-top: 26px; border-collapse: collapse; font-size: 16px; line-height: 1.35; }
-    .pl-cost :is(th, td) { padding: 14px 0; border-top: 1px solid var(--n-line); text-align: right; font-weight: 400; vertical-align: middle; }
-    .pl-cost th:first-child { text-align: left; }
-    .pl-cost thead th { border-top: 0; font-size: 14px; color: var(--n-muted); }
-    .pl-cost td { width: 24%; }
-    .pl-cost th > :is(img, span) { display: inline-block; vertical-align: middle; }
-    /* order of size: the sensor, its price, its name, what it does */
-    .pl-cost img { margin: 0 28px 0 calc(-1 * var(--gut)); width: calc(min(27vw, 380px) + var(--gut)); max-width: none; height: auto; }
-    /* each probe slides in from the edge of the screen when its row comes into view */
+    .film-steps b { font-size: clamp(20px, 1.7vw, 24px); font-weight: 600; letter-spacing: -0.025em; line-height: 1.1; }
+    .film-steps time { font: 500 12px/1 var(--mono); font-variant-numeric: tabular-nums; }
+    .film-steps span { grid-column: 1 / -1; margin-top: 4px; font-size: 15px; line-height: 1.4; }
+    .film-steps .rd { display: block; margin-top: 4px; font-size: 13px; }
     @media (prefers-reduced-motion: no-preference) {
-      .js .pl-cost img { transition: transform 1.1s var(--ease) var(--d, 0s); }
-      .js .pl-cost tr:not(.in) img { transform: translateX(-100%); }
+      @keyframes live { 50% { opacity: 1; } }
     }
-    .pl-cost tbody td b { font-size: clamp(24px, 2.2vw, 32px); line-height: 1.15; letter-spacing: -0.025em; }
-    .pl-cost :is(th > span > *, td > *) { display: block; } .pl-cost :is(th > span > span, td > span) { font-size: 14px; color: var(--n-muted); }
-    .pl-cost b { font-weight: 600; font-size: 17px; } .pl-cost i { font-style: normal; color: var(--n-muted); }
-    .pl-cost tfoot :is(th, td) { border-top: 2px solid var(--n-fg); font-weight: 600; font-size: 17px; }
-    .pl-cost tfoot b { font-size: clamp(22px, 2vw, 28px); letter-spacing: -0.02em; }
-    .pl-foot { margin-top: 14px; font-size: 14px; line-height: 1.5; color: var(--n-muted); }
+
+    /* sensors: one ruled row per probe; the probe slides in from the edge of the screen */
+    .sx-list { list-style: none; border-bottom: 1px solid var(--n-line); }
+    .sx-row { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 4fr) minmax(0, 4.4fr) minmax(0, 2.6fr); gap: 16px clamp(20px, 3vw, 48px); align-items: center; padding: 28px 0; border-top: 1px solid var(--n-line); }
+    .sx-row img { display: block; margin-left: calc(-1 * var(--gut)); width: calc(100% + var(--gut)); max-width: none; height: auto; }
+    @media (prefers-reduced-motion: no-preference) {
+      .js .sx-row img { transition: transform 900ms var(--ease) var(--d, 0s); }
+      .js .sx-row:not(.in) img { transform: translateX(-100%); }
+    }
+    .sx-name { font-size: clamp(24px, 2.2vw, 32px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; }
+    .sx-what { margin-top: 6px; font-size: 16px; line-height: 1.45; }
+    .sx-why { margin-top: 4px; font-size: 15px; line-height: 1.45; color: var(--n-muted); text-wrap: pretty; }
+    .sx-spec { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 20px; }
+    .sx-spec dt { font-size: 13px; line-height: 1.3; color: var(--n-muted); }
+    .sx-spec dd { margin-top: 4px; font-size: 15px; line-height: 1.35; }
+    .sx-spec dd.rd { font-size: 17px; }
+    .sx-cost { display: grid; gap: 12px; justify-items: end; text-align: right; }
+    .sx-cost p { display: grid; justify-items: end; }
+    .sx-cost .st { font-size: 13px; color: var(--n-muted); }
+    .sx-cost b { font-size: clamp(24px, 2.2vw, 32px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+    .sx-cost code { color: var(--n-muted); }
+    .sx-cost .later b { font-size: clamp(19px, 1.6vw, 22px); }
+    .sx-total { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 4fr) minmax(0, 4.4fr) minmax(0, 2.6fr); gap: 16px clamp(20px, 3vw, 48px); align-items: baseline; padding: 22px 0 0; }
+    .sx-total > p { font-size: 15px; color: var(--n-muted); }
+    .sx-total > p:first-child { font-size: 17px; font-weight: 600; color: var(--n-fg); }
+    .sx-total b { display: block; font-size: clamp(24px, 2.2vw, 32px); font-weight: 600; letter-spacing: -0.03em; color: var(--n-fg); font-variant-numeric: tabular-nums; }
+    .sx-total > p:last-child { text-align: right; }
+    .sx-note { margin-top: 24px; }
+
+    /* versions: the same rows on both sides, so they read across */
+    .vs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(32px, 4vw, 64px); }
+    .vs-card figure { position: relative; aspect-ratio: 720 / 446; border-radius: 22px; overflow: hidden; background: var(--n-dim); }
+    .vs-card img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .vs-card figcaption { position: absolute; left: 12px; bottom: 12px; padding: 5px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 500; background: color-mix(in srgb, var(--n-bg) 86%, transparent); color: var(--n-fg); }
+    .vs-card h3 { margin-top: 24px; font-size: clamp(24px, 2.2vw, 32px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; }
+    .vs-card .st { margin-top: 6px; font-size: 15px; color: var(--n-muted); }
+    .vs-card dl { margin-top: 20px; border-bottom: 1px solid var(--n-line); }
+    .vs-card dl div { display: grid; grid-template-columns: 7em 1fr; gap: 12px; padding: 12px 0; border-top: 1px solid var(--n-line); font-size: 16px; line-height: 1.4; }
+    .vs-card dt { color: var(--n-muted); }
+
+    /* where it stands: now, then six steps to the lake */
+    .pl-state { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 clamp(20px, 3vw, 48px); margin-bottom: 56px; }
+    .pl-state div { padding: 14px 0; border-top: 1px solid var(--n-line); font-size: 16px; line-height: 1.4; }
+    .pl-state dt { font-size: 13px; color: var(--n-muted); margin-bottom: 4px; }
+    .pl-steps { list-style: none; display: grid; grid-template-columns: repeat(6, 1fr); gap: 0 20px; counter-reset: s; }
+    .pl-steps li { counter-increment: s; position: relative; padding-top: 24px; border-top: 1px solid var(--n-line); }
+    .pl-steps li::before { content: counter(s); position: absolute; top: -13px; left: 0; width: 25px; height: 25px; display: grid; place-items: center; border-radius: 50%; font: 600 12px/1 var(--font); font-variant-numeric: tabular-nums; background: var(--n-bg); box-shadow: inset 0 0 0 1px var(--n-fg); }
+    .pl-steps li.next::before { background: var(--n-fg); color: var(--n-bg); }
+    .pl-steps b { display: block; font-weight: 600; font-size: 17px; line-height: 1.3; }
+    .pl-steps span { display: block; margin-top: 4px; font-size: 15px; line-height: 1.45; color: var(--n-muted); }
     @media (max-width: 1100px) { .pl-steps { grid-template-columns: repeat(3, 1fr); row-gap: 40px; } }
 
+    /* the end: back in the lake's colour, the way the tour looked */
+    .ft { position: relative; background: var(--m-bg); color: var(--m-ink); padding: clamp(72px, 12vh, 120px) var(--gut) max(40px, env(safe-area-inset-bottom)); }
+    .ft-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 32px; }
+    .ft-line { font-size: clamp(40px, min(5vw, 9vh), 76px); font-weight: 600; letter-spacing: -0.045em; line-height: 0.96; max-width: 10em; }
+    .ft .go { color: var(--m-ink); }
+    .ft-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px 32px; margin-top: clamp(64px, 10vh, 112px); padding-top: 24px; border-top: 1px solid var(--m-faint); font-size: 15px; }
+    .ft-bar nav { display: flex; flex-wrap: wrap; gap: 4px 24px; }
+    .ft-bar nav a { color: var(--m-muted); text-decoration: none; padding: 10px 0; transition: color 150ms ease; }
+    @media (hover: hover) and (pointer: fine) { .ft-bar nav a:hover { color: var(--m-ink); } }
+    .ft-bar p { color: var(--m-muted); }
+    .ft .brand { color: var(--m-ink); }
+    .ft :focus-visible { outline-color: var(--m-accent); }
+
+    @media (max-width: 1000px) {
+      .sec-head { grid-template-columns: minmax(0, 1fr); }
+      .film { grid-template-columns: minmax(0, 1fr); row-gap: 32px; }
+      .film-side { display: contents; }   /* title, then the film, then the day */
+      .film-side > :not(.film-steps) { order: -1; }
+      .film-side .lead { margin: -16px 0 0; }
+      .sx-row, .sx-total { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      .sx-row img { grid-column: 1 / -1; width: min(100% + var(--gut), 560px); }
+      .sx-spec { grid-column: 1 / -1; order: 3; }
+      .sx-total > p:first-child { grid-column: 1 / -1; }
+      .sx-total > p:last-child { text-align: left; }
+    }
+    @media (max-width: 720px) {
+      .sx-row { grid-template-columns: minmax(0, 1fr) auto; padding: 24px 0; row-gap: 14px; }
+      .sx-row img { width: calc(100% + 20px); margin-left: -20px; }
+      .sx-spec { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sx-total { grid-template-columns: minmax(0, 1fr); }
+      .vs-grid { grid-template-columns: minmax(0, 1fr); gap: 56px; }
+      .pl-state { grid-template-columns: minmax(0, 1fr); }
+      .pl-state > * + * { margin-top: 16px; }
+      .pl-steps { grid-template-columns: repeat(2, 1fr); }
+      .vs-card dl div { grid-template-columns: 6em 1fr; font-size: 15px; }
+      .ft { padding: 72px 20px max(32px, env(safe-area-inset-bottom)); }
+      .ft-bar { flex-direction: column; align-items: flex-start; }
+    }
+
     @media (max-width: 720px), (orientation: portrait) {
-      header nav [data-act] { display: none; }
+      header nav :is([data-act], .lg-nav) { display: none; }
       .copy, .copy.wide { left: 16px; right: 16px; width: auto; top: 76px; bottom: auto; }
       .slide { top: 0; translate: none; }
       .ttl { margin-top: 12px; font-size: 32px; }
@@ -389,16 +455,6 @@
       .slide .legend { display: grid !important; margin-top: 12px; gap: 5px 12px; font-size: 12.5px; }
       :is(.legend, .facts) .n { display: inline-grid; width: 18px; height: 18px; font-size: 10px; }
       .cl-open-wrap { margin-top: 14px; }
-      .after .body { font-size: 16px; }
-      .pl-top, .pl-boards { grid-template-columns: 1fr; }
-      .pl-steps { grid-template-columns: 1fr; row-gap: 0; }
-      .pl-steps li { padding: 0 0 22px 42px; border-top: 0; }
-      .pl-steps li::before { top: 0; }
-      .pl-steps li:not(:last-child)::after { content: ""; position: absolute; left: 12px; top: 25px; bottom: 0; width: 1px; background: var(--n-line); }
-      .pl-cost tbody th { vertical-align: top; }
-      .pl-cost { font-size: 15px; }
-      .pl-cost td { width: 29%; padding-left: 10px; vertical-align: top; }
-      .pl-cost :is(th > span > span, td > span) { font-size: 13px; }
       .toc { left: 16px; right: 16px; bottom: 20px; margin: auto; width: fit-content; }
       :is(header nav, .toc, .go, .cl-bar, .cl-close) { -webkit-backdrop-filter: none; backdrop-filter: none; }   /* a blur over a moving canvas costs every frame */
       .toc { background: color-mix(in srgb, var(--m-glow) 50%, var(--m-bg)); }
@@ -406,7 +462,7 @@
     .slide[data-stop="2"] .facts .n { display: none; }   /* phones: its two rows are the legend */
     /* phones: the picture gets the room. Each stop keeps its title, one line and the names of what you see;
        what another stop or the plan says anyway stays on larger screens */
-    @media (max-width: 720px), (max-height: 500px) and (orientation: landscape) {
+    @media (max-width: 720px), (orientation: portrait), (max-height: 500px) and (orientation: landscape) {
       .lg-only, .slide[data-stop="2"] :is(.lead, .legend), .slide[data-stop="3"] .path, .slide[data-stop="4"] .facts span { display: none !important; }
       .lead { font-size: 17px; line-height: 1.38; }
       .slide .legend { font-size: 14px; gap: 8px 12px; margin-top: 16px; }
@@ -427,41 +483,6 @@
       .toc .chip { top: 4px; bottom: 4px; }
       .toc button { flex: 1 1 auto; padding: 0; font-size: clamp(11px, 3.4vw, 15px); }
       #ffar, #fnear { display: none; }
-      .after { padding: 64px 20px calc(56px + env(safe-area-inset-bottom)); }
-      .after .ttl.small { margin-top: 64px; }
-      .film-rig { padding: 8px 8px 14px; border-radius: 20px; }
-      .film-frame { border-radius: 13px; }
-      .film-meta { padding: 2px 6px 8px; }
-      .film { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "rig" "steps"; row-gap: 24px; }
-      .film-ttl { font-size: clamp(32px, 10vw, 48px); }
-      .film-steps { max-width: none; }
-      .film-steps span { font-size: 14px; }
-      .pl-state div { grid-template-columns: 4.5em 1fr; }
-      .pl-boards { gap: 32px; }
-      .pl-boards img { height: auto; aspect-ratio: 720 / 446; }
-      .pl-steps li { padding-bottom: 18px; }
-      .pl-steps li:last-child { padding-bottom: 0; }
-      .pl-cost, .pl-cost :is(tbody, tfoot) { display: block; }
-      .pl-cost thead { position: absolute; clip-path: inset(50%); }
-      .pl-cost tr { display: flex; flex-wrap: wrap; column-gap: 40px; padding: 24px 0 26px; border-top: 1px solid var(--n-line); }
-      .pl-cost tbody tr:first-child { border-top: 0; padding-top: 0; }
-      .pl-cost th { display: contents; }
-      .pl-cost :is(th, td) { padding: 0; border: 0; text-align: left; }
-      .pl-cost td { width: auto; }
-      .pl-cost td:has(> i) { display: none; }
-      /* the probe comes in from the edge of the screen */
-      .pl-cost img { flex: 0 0 calc(100% + 20px); width: calc(100% + 20px); margin: 0 0 18px -20px; }
-      .pl-cost tbody td b { font-size: 36px; line-height: 1; letter-spacing: -0.035em; }
-      .pl-cost td::after { content: attr(data-l); display: block; margin-top: 2px; font-size: 14px; color: var(--n-muted); }
-      .pl-cost td > b { margin-bottom: 6px; }
-      .pl-cost th > span { order: 1; flex: 0 0 100%; margin-top: 16px; }
-      .pl-cost th > span > b { font-size: 20px; letter-spacing: -0.015em; }
-      .pl-cost th > span > span { margin-top: 2px; font-size: 15px; }
-      .pl-cost tfoot tr { border-top: 2px solid var(--n-fg); padding: 20px 0 0; }
-      .pl-cost tfoot :is(th, td) { border: 0; }
-      .pl-cost tfoot th { display: block; flex: 0 0 100%; margin-bottom: 14px; font-size: 20px; }
-      .pl-cost tfoot td b { font-size: 28px; line-height: 1; }
-      .pl-cost tfoot td::after { font-weight: 400; }
     }
     /* sideways: the copy sits between the header and a slimmer stop menu, the picture beside it */
     @media (max-height: 500px) and (orientation: landscape) and (min-width: 721px) {
@@ -547,7 +568,7 @@
 
     .cl-ui { position: absolute; inset: 0; display: grid; pointer-events: none;
       grid-template-columns: var(--gut) min(28vw, 380px) 1fr clamp(16px, 3vw, 48px); grid-template-rows: 80px 1fr auto 28px; }
-    .cl-left { grid-column: 2; grid-row: 2 / 4; display: flex; flex-direction: column; justify-content: center; gap: 28px; min-height: 0; }
+    .cl-left { grid-column: 2; grid-row: 2 / 4; display: flex; flex-direction: column; justify-content: flex-start; gap: 28px; min-height: 0; padding-top: clamp(24px, 22vh - 80px, 140px); }   /* starts on the tour's copy line, not floating mid-screen */
     .cl-stage { grid-column: 3; grid-row: 2; }
     .cl-dock { grid-column: 3; grid-row: 3; display: flex; flex-direction: column; align-items: center; gap: 12px; }
     .cl-ui > * > *, .cl-dock > *, .cl-close { opacity: 0; transform: translateY(8px); transition: opacity 150ms ease-out, transform 150ms ease-out; }
@@ -556,11 +577,11 @@
     .closer.ready .cl-dock > * { opacity: 1; transform: none; transition: opacity 420ms var(--ease-out) 120ms, transform 520ms var(--ease-out) 120ms; }
     .closer.ready .cl-close { opacity: 1; transform: none; transition: opacity 420ms var(--ease-out) 120ms, transform 520ms var(--ease-out) 120ms; }
     .cl-head .ttl { margin-top: 14px; font-size: clamp(32px, 3.2vw, 48px); }
-    .cl-hint { margin-top: 12px; font: 500 11px/1.4 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--m-muted); }
+    .cl-hint { margin-top: 10px; font-size: 14px; line-height: 1.4; color: var(--m-muted); }
     .cl-side { pointer-events: auto; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; margin: -4px -14px; padding: 4px 14px; }   /* room for the buttons' own overhang and focus ring */
 
     .cl-parts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; align-items: start; }
-    .cl-parts .cl-g { grid-column: span 2; margin: 14px 0 4px; font: 500 10.5px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--m-muted); }
+    .cl-parts .cl-g { grid-column: span 2; margin: 16px 0 4px; font-size: 13px; font-weight: 500; line-height: 1.2; color: var(--m-muted); }
     .cl-parts .cl-g:first-child { margin-top: 0; }
     .cl-parts ul { grid-column: span 2; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 16px; }
     .cl-parts button { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 7px 10px; margin-left: -10px; border: 0; border-radius: 10px; background: transparent; text-align: left; cursor: pointer; transition: background-color 150ms ease, transform 120ms var(--ease-out); }
@@ -576,17 +597,15 @@
     .cl-detail.swap > * { animation: cl-in 380ms var(--ease-out) both; animation-delay: calc(var(--k, 0) * 40ms); }
     .cl-detail > :nth-child(2) { --k: 1; } .cl-detail > :nth-child(3) { --k: 2; } .cl-detail > :nth-child(4) { --k: 3; } .cl-detail > :nth-child(5) { --k: 4; } .cl-detail > :nth-child(6) { --k: 5; } .cl-detail > :nth-child(7) { --k: 5; }
     @keyframes cl-in { from { opacity: 0; transform: translateY(8px); } }
-    .cl-back { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px 0 8px; margin: 0 0 22px -8px; border: 0; border-radius: 999px; background: transparent; cursor: pointer; font: 500 11px/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--m-muted); transition: color 150ms ease, background-color 150ms ease; }
+    .cl-back { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px 0 8px; margin: 0 0 18px -8px; border: 0; border-radius: 999px; background: transparent; cursor: pointer; font: 500 14px/1 var(--font); color: var(--m-muted); transition: color 150ms ease, background-color 150ms ease; }
     @media (hover: hover) and (pointer: fine) { .cl-back:hover { color: var(--m-ink); background: color-mix(in srgb, var(--m-ink) 8%, transparent); } }
     .cl-name { margin-top: 12px; font-size: clamp(30px, 2.8vw, 42px); line-height: 1; font-weight: 600; letter-spacing: -0.035em; }
-    .cl-name em { display: block; margin-top: 4px; font-size: 0.82em; letter-spacing: -0.01em; }
+    .cl-role { display: block; margin-top: 8px; font-size: 15px; font-weight: 500; letter-spacing: 0; color: var(--m-muted); }
     .cl-what { margin-top: 16px; max-width: 34em; font-size: 16px; line-height: 1.55; color: var(--m-muted); text-wrap: pretty; }
     .cl-specs { margin-top: 22px; border-top: 1px solid var(--m-faint); }
-    .cl-specs div { display: grid; grid-template-columns: 9.5em 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--m-faint); }
-    .cl-specs dt { font: 500 11px/1.5 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--m-muted); }
+    .cl-specs div { display: grid; grid-template-columns: 7.5em 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--m-faint); }
+    .cl-specs dt { font-size: 14px; line-height: 1.4; color: var(--m-muted); }
     .cl-specs dd { font-size: 14.5px; line-height: 1.4; }
-    .cl-link { margin-top: 16px; display: grid; grid-template-columns: 9.5em 1fr; gap: 12px; align-items: baseline; font-size: 14.5px; }
-    .cl-link span { font: 500 11px/1.5 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--m-muted); }
     .cl-step { margin-top: 22px; display: flex; gap: 8px; }
     .cl-step button { width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; cursor: pointer; background: color-mix(in srgb, var(--m-ink) 10%, transparent); box-shadow: inset 0 0 0 1px var(--m-faint); font-size: 16px; transition: background-color 150ms ease, transform 120ms var(--ease-out); }
     .cl-step button:active { transform: scale(0.96); }
@@ -603,7 +622,8 @@
     .cl-bar button[aria-pressed="true"] { background: var(--m-ink); color: var(--m-bg); }
     @media (hover: hover) and (pointer: fine) { .cl-bar button:not([aria-pressed="true"]):hover { background: color-mix(in srgb, var(--m-ink) 10%, transparent); color: var(--m-ink); } }
     .cl-sep { width: 1px; height: 22px; margin: 0 4px; background: var(--m-faint); }
-    .cl-caption { min-height: 1.4em; max-width: 64ch; text-align: center; font: 500 11.5px/1.4 var(--mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--m-muted); }
+    .cl-caption { min-height: 1.4em; max-width: 64ch; text-align: center; font-size: 14px; line-height: 1.4; color: var(--m-muted); }
+    .closer.has-detail .cl-caption { visibility: hidden; }   /* the path caption gives way to the part you picked */
     .cl-state { grid-column: 3; grid-row: 3; justify-self: center; display: flex; flex-direction: column; align-items: center; gap: 14px; padding-bottom: 12px; pointer-events: auto; }
     .cl-status { max-width: 40ch; text-align: center; font-size: 15px; line-height: 1.45; color: var(--m-ink); }
     #clRetry[hidden] { display: none; }
@@ -635,7 +655,7 @@
       .cl-bar { background: color-mix(in srgb, var(--m-bg) 90%, transparent); }
       .cl-bar button { height: 38px; padding: 0 13px; font-size: 13.5px; gap: 6px; }
       .cl-bar button[data-act="reset"] { width: 38px; }
-      .cl-caption { font-size: 10px; min-height: 2.8em; display: flex; align-items: flex-end; justify-content: center; }
+      .cl-caption { font-size: 13px; min-height: 2.8em; display: flex; align-items: flex-end; justify-content: center; }
       .cl-parts { gap: 0 12px; }
       .cl-parts button { padding: 8px 10px; }
       .cl-name { font-size: 28px; }
@@ -665,8 +685,10 @@
     </a>
     <nav aria-label="Page">
       <span class="chip" aria-hidden="true"></span>
-      <a href="#inside" data-act="inside">How it works</a>
-      <a href="#plan">Plan and cost</a>
+      <a href="#inside" data-act="inside">Inside</a>
+      <a href="#film" data-jump class="lg-nav">On the water</a>
+      <a href="#sensors" data-jump>Sensors</a>
+      <a href="#versions" data-jump>Versions</a>
     </nav>
   </header>
 
@@ -687,7 +709,7 @@
         <button class="press" id="press" type="button" aria-label="The buoy's push button: shows the latest readings"></button>
 
         <img id="still" src="assets/hero/hero_lit.webp?v=e3b" width="1337" height="1150" alt="">
-        <div id="skel" role="progressbar" aria-label="Loading the buoy" aria-valuemin="0" aria-valuemax="100"><canvas></canvas><div class="ld" aria-hidden="true">Loading<i></i></div></div>
+        <div id="skel" role="progressbar" aria-label="Loading the buoy" aria-valuemin="0" aria-valuemax="100"><canvas></canvas></div>
         <script>
           // the loader, running before the page's own script arrives: squares fill the buoy's shape from the probes up as the
           // files come in (--p), a liquid pattern keeps drifting through them, and at the end they close up from the middle
@@ -773,7 +795,7 @@
               <span class="line"><span style="--i:1">happens</span></span>
               <span class="line"><span style="--i:2">here</span></span>
             </h2>
-            <p class="lead"><b>AquaNet is a small buoy designed to float on a lake,</b> measure the water quality and send the results over the mobile network.</p>
+            <p class="lead"><b>AquaNet is a small solar buoy designed to float on a lake,</b> measure the water and send the readings over the mobile network.</p>
           </article>
 
           <article class="slide" data-stop="1">
@@ -787,40 +809,35 @@
           </article>
 
           <article class="slide" data-stop="2">
-            <h3 class="ttl" style="--i:1">Waterproof, and it talks <em>back</em></h3>
-            <p class="lead" style="--i:2"><b>The body is designed to keep the electronics dry.</b></p>
+            <h3 class="ttl" style="--i:1">Keeps dry and talks back</h3>
+            <p class="lead" style="--i:2"><b>The body is designed to keep the electronics dry.</b> Press the button and the screen shows the last reading.</p>
             <ul class="facts" style="--term: 5em">
-              <li style="--i:3"><i class="n">1</i><b>Button</b><span>Shows the latest readings on the screen</span></li>
-              <li style="--i:4"><i class="n">2</i><b>Light</b><span>Turns red if something is wrong</span></li>
-              <li class="lg-only" style="--i:5"><b>Modem</b><span>Will send readings by mobile network</span></li>
+              <li style="--i:3"><i class="n">1</i><b>Screen</b><span class="rd-line">pH 7.21 · O₂ 8.4 · EC 412 · 14.2 °C</span></li>
+              <li style="--i:4"><i class="n">2</i><b>Button</b><span>Wakes the screen</span></li>
+              <li style="--i:5"><i class="n">3</i><b>Light</b><span>Turns red if something is wrong</span></li>
             </ul>
-            <ol class="legend" style="--i:6">
-              <li><i class="n">1</i>0.96" OLED, 128 × 64</li>
-              <li><i class="n">2</i>16 mm IP67 button</li>
-              <li><i class="n">3</i>Green / red status LED</li>
-            </ol>
           </article>
 
           <article class="slide" data-stop="3">
             <h3 class="ttl" style="--i:1">One board connects everything</h3>
-            <p class="lead" style="--i:2"><b>Each module can be replaced on its own.</b></p>
+            <p class="lead" style="--i:2"><b>Each module can be replaced on its own.</b> A reading goes from probe to network in three steps.</p>
             <ol class="facts path">
               <li style="--i:3"><b>Sensors</b><span>Plug in along the front edge</span></li>
-              <li style="--i:4"><b>Controller</b><span>Will read the sensors</span></li>
-              <li style="--i:5"><b>Modem</b><span>Will send the data</span></li>
+              <li style="--i:4"><b>Controller</b><span>Reads them, then sleeps</span></li>
+              <li style="--i:5"><b>Modem</b><span>Sends the reading</span></li>
             </ol>
             <p class="cl-open-wrap" style="--i:6"><button class="btn go cl-open" id="closerOpen" type="button"><span class="lbl">See the board in 3D</span><span class="chip" aria-hidden="true"><svg class="cube" viewBox="0 0 24 24"><line x1="12" y1="3.5" x2="19.4" y2="7.75" style="--dx:2.72px;--dy:-4.66px;--r:8deg;--k:0"/><line x1="19.4" y1="7.75" x2="19.4" y2="16.25" style="--dx:5.40px;--dy:0.00px;--r:-8deg;--k:2"/><line x1="19.4" y1="16.25" x2="12" y2="20.5" style="--dx:2.72px;--dy:4.66px;--r:8deg;--k:4"/><line x1="12" y1="20.5" x2="4.6" y2="16.25" style="--dx:-2.72px;--dy:4.66px;--r:-8deg;--k:6"/><line x1="4.6" y1="16.25" x2="4.6" y2="7.75" style="--dx:-5.40px;--dy:0.00px;--r:8deg;--k:7"/><line x1="4.6" y1="7.75" x2="12" y2="3.5" style="--dx:-2.72px;--dy:-4.66px;--r:-8deg;--k:8"/><line x1="12" y1="12" x2="4.6" y2="7.75" style="--dx:-2.50px;--dy:-1.44px;--r:5deg;--k:1"/><line x1="12" y1="12" x2="19.4" y2="7.75" style="--dx:2.50px;--dy:-1.44px;--r:-5deg;--k:3"/><line x1="12" y1="12" x2="12" y2="20.5" style="--dx:0.00px;--dy:2.88px;--r:5deg;--k:5"/></svg></span></button></p>
           </article>
 
           <article class="slide" data-stop="4">
-            <h3 class="ttl" style="--i:1">Five sensors in the water</h3>
-            <p class="lead" style="--i:2"><b>The first prototype starts with&nbsp;four.</b> Oxygen comes later.</p>
+            <h3 class="ttl" style="--i:1">Sensors in the water</h3>
+            <p class="lead" style="--i:2"><b>Room for five probes.</b> The first prototype carries four; oxygen comes later.</p>
             <ol class="facts">
               <li style="--i:3"><i class="n">1</i><b>pH</b><span>How acidic the water is</span></li>
-              <li style="--i:4"><i class="n">2</i><b>Dissolved O₂</b><span>Whether fish can breathe in it</span></li>
+              <li style="--i:4"><i class="n">2</i><b>Oxygen</b><span>Whether fish can breathe in it</span></li>
               <li style="--i:5"><i class="n">3</i><b>Conductivity</b><span>How much is dissolved in it</span></li>
               <li style="--i:6"><i class="n">4</i><b>Turbidity</b><span>How cloudy it is</span></li>
-              <li style="--i:7"><i class="n">5</i><b>Temperature</b><span>Corrects the other readings</span></li>
+              <li style="--i:7"><i class="n">5</i><b>Temperature</b><span>Corrects the others</span></li>
             </ol>
           </article>
 
@@ -833,32 +850,31 @@
       </div>
     </section>
 
-    <section class="after" id="plan" tabindex="-1">
-      <div class="film">
+    <div class="after" id="plan" tabindex="-1">
+      <section class="film" id="film" tabindex="-1" aria-labelledby="filmT">
         <div class="film-rig">
-          <div class="film-meta" aria-hidden="true"><span class="live">AQN-01</span><span class="clock" id="filmClock">06:30</span></div>
+          <div class="film-meta" aria-hidden="true"><span class="live">AQN-01</span><span class="clock" id="filmClock">06:42</span></div>
           <div class="film-frame">
             <video id="filmVid" muted loop playsinline preload="none" poster="assets/film/lake_poster.jpg" width="2560" height="1440" aria-label="The AquaNet buoy on a lake at dawn, in sun, in rain and at night. Its screen wakes, charges, measures and sends, then sleeps."></video>
           </div>
         </div>
-        <div class="film-head">
-          <h2 class="film-ttl hl">AquaNet<br>in action</h2>
-          <p class="body">One day on the lake, from first light to night.</p>
+        <div class="film-side">
+          <h2 class="ttl" id="filmT">On the water</h2>
+          <p class="lead"><b>One day on a lake,</b> from first light to night.</p>
+          <ol class="film-steps" aria-hidden="true" style="margin-top: 32px">
+            <li><b>Dawn</b><time>06:42</time><span>Wakes up</span></li>
+            <li><b>Day</b><time>12:10</time><span>Charges from the sun</span></li>
+            <li><b>Rain</b><time>14:05</time><span>Measures and sends<span class="rd">pH 7.21 · O₂ 8.4 · EC 412 · 14.2 °C</span></span></li>
+            <li><b>Night</b><time>22:30</time><span>Sleeps</span></li>
+          </ol>
         </div>
-        <ol class="film-steps" aria-hidden="true">
-          <li><i>01</i><b>Dawn</b><time>06:42</time><span>Wakes up</span></li>
-          <li><i>02</i><b>Day</b><time>12:10</time><span>Charges from the sun</span></li>
-          <li><i>03</i><b>Rain</b><time>14:05</time><span>Measures and sends</span></li>
-          <li><i>04</i><b>Night</b><time>22:30</time><span>Sleeps</span></li>
-        </ol>
-      </div>
+      </section>
       <script>
         // Film: picks a size for the screen, loads near view, plays only while seen; the steps follow the scenes.
         (() => {
           const v = document.getElementById("filmVid"), steps = [...document.querySelectorAll(".film-steps li")], clock = document.getElementById("filmClock");
           const cut = [0, 4.5, 6.833, 10.208, 14.208];   // scene changes = middles of the cross-fades
-          const hours = [[390, 405], [726, 734], [841, 849], [1345, 1356]];   // minutes of the day per scene, around the times on the buoy's screen
-          const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(Math.floor(m % 60)).padStart(2, "0")}`;
+          const times = steps.map((li) => li.querySelector("time").textContent);   // the clock shows the scene's own time, never a near miss
           const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
           if (still) v.controls = true;
           const paint = () => {
@@ -867,7 +883,7 @@
               const p = Math.min(1, Math.max(0, (t - cut[i]) / (cut[i + 1] - cut[i])));
               li.style.setProperty("--p", p.toFixed(3));
               li.classList.toggle("on", t >= cut[i] && t < cut[i + 1]);
-              if (t >= cut[i] && t < cut[i + 1]) clock.textContent = hhmm(hours[i][0] + p * (hours[i][1] - hours[i][0]));
+              if (t >= cut[i] && t < cut[i + 1]) clock.textContent = times[i];
             });
             v.closest(".film-rig").classList.toggle("playing", !v.paused);
             if (!v.paused) requestAnimationFrame(paint);
@@ -881,56 +897,106 @@
           }, { rootMargin: "600px 0px", threshold: [0, 0.35] }).observe(v);
         })();
       </script>
-      <div class="pl-top">
-        <div>
-          <h2 class="ttl">The plan and the cost</h2>
-          <p class="body">AquaNet is a low-cost buoy designed to stay on a lake and report on the water. The first version uses cheaper sensors to prove that it can measure, store and send data.</p>
+
+      <section id="sensors" tabindex="-1" aria-labelledby="sxT">
+        <div class="sec-head">
+          <h2 class="ttl" id="sxT">The sensors</h2>
+          <p class="lead"><b>The probes are what AquaNet is for,</b> and most of what it costs. The first prototype carries four. Oxygen comes later.</p>
+        </div>
+        <ol class="sx-list">
+          <li class="sx-row">
+            <img src="assets/plan/ph.webp?v=3" width="810" height="204" alt="" loading="lazy" decoding="async">
+            <div><h3 class="sx-name">pH</h3><p class="sx-what">How acidic or alkaline the water is.</p><p class="sx-why">Runoff and algae push it up or down. Fish need it to stay in a narrow band.</p></div>
+            <dl class="sx-spec"><div><dt>Range</dt><dd>0 to 14 pH</dd></div><div><dt>Accuracy</dt><dd>±0.1 pH at 25 °C</dd></div><div><dt>On the screen</dt><dd class="rd">7.21</dd></div></dl>
+            <div class="sx-cost"><p><span class="st">First prototype</span><b>$39.50</b><code>SEN0161-V2</code></p><p class="later"><span class="st">Later, industrial</span><b>$64.90</b><code>SEN0169-V2</code></p></div>
+          </li>
+          <li class="sx-row">
+            <img src="assets/plan/do.webp?v=3" width="810" height="204" alt="" loading="lazy" decoding="async">
+            <div><h3 class="sx-name">Dissolved oxygen</h3><p class="sx-what">How much oxygen is in the water.</p><p class="sx-why">Fish and plants need it. It drops when the water is warm or polluted.</p></div>
+            <dl class="sx-spec"><div><dt>Range</dt><dd>0 to 20 mg/L</dd></div><div><dt>Response</dt><dd>98% within 90 s</dd></div><div><dt>On the screen</dt><dd class="rd">8.4 mg/L</dd></div></dl>
+            <div class="sx-cost"><p><span class="st">Added later</span><b>$169.00</b><code>SEN0237-A</code></p></div>
+          </li>
+          <li class="sx-row">
+            <img src="assets/plan/ec.webp?v=3" width="810" height="204" alt="" loading="lazy" decoding="async">
+            <div><h3 class="sx-name">Conductivity</h3><p class="sx-what">How much is dissolved in the water.</p><p class="sx-why">Salt and fertilizer raise it. A sudden jump means something got into the lake.</p></div>
+            <dl class="sx-spec"><div><dt>Range</dt><dd>0 to 20 mS/cm</dd></div><div><dt>Accuracy</dt><dd>±5% of full scale</dd></div><div><dt>On the screen</dt><dd class="rd">412 µS/cm</dd></div></dl>
+            <div class="sx-cost"><p><span class="st">First prototype</span><b>$69.90</b><code>DFR0300</code></p></div>
+          </li>
+          <li class="sx-row">
+            <img src="assets/plan/turb.webp?v=3" width="810" height="204" alt="" loading="lazy" decoding="async">
+            <div><h3 class="sx-name">Turbidity</h3><p class="sx-what">How cloudy the water is.</p><p class="sx-why">Light shines across a gap: mud, algae and runoff let less of it through.</p></div>
+            <dl class="sx-spec"><div><dt>Output</dt><dd>Analog or on/off</dd></div><div><dt>Response</dt><dd>Under 500 ms</dd></div><div><dt>Supply</dt><dd>5 V</dd></div></dl>
+            <div class="sx-cost"><p><span class="st">First prototype</span><b>$9.90</b><code>SEN0189</code></p></div>
+          </li>
+          <li class="sx-row">
+            <img src="assets/plan/temp.webp?v=3" width="810" height="204" alt="" loading="lazy" decoding="async">
+            <div><h3 class="sx-name">Temperature</h3><p class="sx-what">How warm the water is.</p><p class="sx-why">The other readings change with it, so it is used to correct them.</p></div>
+            <dl class="sx-spec"><div><dt>Range</dt><dd>−55 to +125 °C</dd></div><div><dt>Accuracy</dt><dd>±0.5 °C from −10 to +85 °C</dd></div><div><dt>On the screen</dt><dd class="rd">14.2 °C</dd></div></dl>
+            <div class="sx-cost"><p><span class="st">First prototype</span><b>$7.50</b><code>DS18B20 kit</code></p></div>
+          </li>
+        </ol>
+        <div class="sx-total">
+          <p>Sensors total</p>
+          <p><b>$126.80</b>First prototype, four probes</p>
+          <p><b>$233.90</b>Added later: oxygen and the industrial pH probe</p>
+          <p><b>$321.20</b>The full set of five</p>
+        </div>
+        <p class="fine sx-note">DFRobot list prices for one of each, checked on 21 December 2026, before shipping and tax. The full set uses the industrial pH probe in place of the first one. Electronics, chassis and circuit board are not included. Probe pictures are renders.</p>
+      </section>
+
+      <section id="versions" tabindex="-1" aria-labelledby="vsT">
+        <div class="sec-head">
+          <h2 class="ttl" id="vsT">Two ways to build the brain</h2>
+          <p class="lead"><b>The board can carry two modules, or one that does both jobs.</b> Both are being explored.</p>
+        </div>
+        <div class="vs-grid">
+          <article class="vs-card">
+            <figure><img src="assets/plan/now.webp?v=3" width="1627" height="680" alt="The SIM800L modem and the ESP32 controller on the AquaNet board" loading="lazy" decoding="async"><figcaption>Render</figcaption></figure>
+            <h3>ESP32 and SIM800L</h3>
+            <p class="st">On the current board design</p>
+            <dl><div><dt>Modules</dt><dd>Two: one reads the sensors, one sends the data</dd></div><div><dt>Network</dt><dd>2G</dd></div><div><dt>Location</dt><dd>None</dd></div><div><dt>Status</dt><dd>In the 3D design and the schematic</dd></div></dl>
+          </article>
+          <article class="vs-card">
+            <figure><img src="assets/plan/lmt.webp?v=2" width="720" height="446" alt="The LMT IoT Shortcut module" loading="lazy" decoding="async"><figcaption>Photo of the demo board</figcaption></figure>
+            <h3>LMT IoT Shortcut</h3>
+            <p class="st">€30 list price, in euros</p>
+            <dl><div><dt>Modules</dt><dd>One, with its own processor</dd></div><div><dt>Network</dt><dd>LTE-M and NB-IoT</dd></div><div><dt>Location</dt><dd>GPS</dd></div><div><dt>Status</dt><dd>The demo board has arrived, not tested yet</dd></div></dl>
+          </article>
+        </div>
+      </section>
+
+      <section id="status" tabindex="-1" aria-labelledby="stT">
+        <div class="sec-head">
+          <h2 class="ttl" id="stT">From the bench to the lake</h2>
+          <p class="lead"><b>A low-cost buoy that stays on a lake and reports on the water.</b> The first version proves it can measure, store and send.</p>
         </div>
         <dl class="pl-state">
           <div><dt>Done</dt><dd>3D design and circuit schematic</dd></div>
           <div><dt>Next</dt><dd>Bench tests, one sensor at a time</dd></div>
           <div><dt>Not yet</dt><dd>Water test, circuit board order, lake</dd></div>
         </dl>
-      </div>
-
-      <h3 class="ttl small">Six steps to the lake</h3>
-      <ol class="pl-steps">
-        <li class="next"><b>Bench</b><span>Test and calibrate each sensor on its own</span></li>
-        <li><b>Modem</b><span>Test the LMT board for signal and power use</span></li>
-        <li><b>Bucket</b><span>Run all the sensors together in water</span></li>
-        <li><b>Power</b><span>Measure the current, then size the battery and panel</span></li>
-        <li><b>Circuit board</b><span>Order it once the modem is chosen</span></li>
-        <li><b>Lake</b><span>Float the first complete buoy</span></li>
-      </ol>
-
-      <h3 class="ttl small">One board could replace two</h3>
-      <div class="pl-boards">
-        <figure>
-          <img src="assets/plan/now.webp?v=3" width="1627" height="680" alt="The SIM800L modem and the ESP32 controller on the AquaNet board" loading="lazy" decoding="async">
-          <figcaption><b>Current design: ESP32 and SIM800L</b><span>Two modules. One reads the sensors, the other sends the data over 2G.</span></figcaption>
-        </figure>
-        <figure class="lmt">
-          <img src="assets/plan/lmt.webp?v=2" width="720" height="446" alt="The LMT IoT Shortcut module" loading="lazy" decoding="async">
-          <figcaption><b>Being considered: LMT IoT Shortcut <i class="price">€30</i></b><span>One module with its own processor, LTE-M, NB&#8209;IoT and GPS. The demo board has arrived. Testing it is step 2.</span></figcaption>
-        </figure>
-      </div>
-
-      <h3 class="ttl small">Sensors: now and later</h3>
-      <p class="body lg-only">The probes are the expensive part. Dissolved oxygen alone costs more than the whole first set.</p>
-      <table class="pl-cost">
-        <thead><tr><th scope="col">Sensor</th><th scope="col">First prototype</th><th scope="col">Added later</th></tr></thead>
-        <tbody>
-            <tr><th scope="row"><img src="assets/plan/temp.webp?v=3" width="810" height="204" alt="" loading="lazy" decoding="async"><span><b>Temperature</b><span>Needed to correct the others</span></span></th><td class="now" data-l="First prototype"><b>$7.50</b><span>DS18B20 kit</span></td><td class="later" data-l="Added later"><i aria-label='none'>–</i></td></tr>
-            <tr><th scope="row"><img src="assets/plan/turb.webp?v=3" width="810" height="204" alt="" loading="lazy" decoding="async"><span><b>Turbidity</b><span>How cloudy the water is</span></span></th><td class="now" data-l="First prototype"><b>$9.90</b><span>SEN0189</span></td><td class="later" data-l="Added later"><i aria-label='none'>–</i></td></tr>
-            <tr><th scope="row"><img src="assets/plan/ec.webp?v=3" width="810" height="204" alt="" loading="lazy" decoding="async"><span><b>Conductivity</b><span>How much is dissolved in it</span></span></th><td class="now" data-l="First prototype"><b>$69.90</b><span>DFR0300<i class='lg-only'>, lab grade</i></span></td><td class="later" data-l="Added later"><i aria-label='none'>–</i></td></tr>
-            <tr><th scope="row"><img src="assets/plan/ph.webp?v=3" width="810" height="204" alt="" loading="lazy" decoding="async"><span><b>pH</b><span>How acidic it is</span></span></th><td class="now" data-l="First prototype"><b>$39.50</b><span>SEN0161&#8209;V2<i class='lg-only'>, lab grade</i></span></td><td class="later" data-l="Added later"><b>$64.90</b><span>SEN0169&#8209;V2<i class='lg-only'>, industrial</i></span></td></tr>
-            <tr><th scope="row"><img src="assets/plan/do.webp?v=3" width="810" height="204" alt="" loading="lazy" decoding="async"><span><b>Dissolved oxygen</b><span>Whether fish can breathe</span></span></th><td class="now" data-l="First prototype"><i aria-label='none'>–</i></td><td class="later" data-l="Added later"><b>$169.00</b><span>SEN0237-A</span></td></tr>
-        </tbody>
-        <tfoot><tr><th scope="row">Sensors total</th><td class="now" data-l="First prototype"><b>$126.80</b></td><td class="later" data-l="Added later"><b>$233.90</b></td></tr></tfoot>
-      </table>
-      <p class="pl-foot">With the industrial pH probe in place of the first one, the full set of five costs $321.20. Electronics, chassis and circuit board are not included. DFRobot list prices for one of each, checked on 21 December 2026, before shipping and tax. Probe pictures are renders.</p>
-    </section>
+        <ol class="pl-steps">
+          <li class="next"><b>Bench</b><span>Test and calibrate each sensor on its own</span></li>
+          <li><b>Modem</b><span>Test the LMT board for signal and power use</span></li>
+          <li><b>Bucket</b><span>Run all the sensors together in water</span></li>
+          <li><b>Power</b><span>Measure the current, then size the battery and panel</span></li>
+          <li><b>Circuit board</b><span>Order it once the modem is chosen</span></li>
+          <li><b>Lake</b><span>Float the first complete buoy</span></li>
+        </ol>
+      </section>
+    </div>
   </main>
+  <footer class="ft">
+    <div class="ft-top">
+      <p class="ft-line">This is AquaNet. A buoy that reads a lake.</p>
+      <button class="btn go" type="button" id="toTop"><span class="lbl">Back to the buoy</span><span class="chip" aria-hidden="true"><i class="ph ph-arrow-up"></i></span></button>
+    </div>
+    <div class="ft-bar">
+      <a class="brand" href="./" aria-label="AquaNet home"><svg viewBox="17.2 17.6 107.3 101.9" aria-hidden="true" width="22" height="22"><use href="assets/hero/glyph.svg#g"></use></svg><span>AquaNet</span></a>
+      <nav aria-label="Sections"><a href="#inside" data-act="inside">Inside</a><a href="#film" data-jump>On the water</a><a href="#sensors" data-jump>Sensors</a><a href="#versions" data-jump>Versions</a><a href="#status" data-jump>Where it stands</a></nav>
+      <p>Prototype in progress, 2026</p>
+    </div>
+  </footer>
   <div class="tint top" aria-hidden="true"></div><div class="tint" aria-hidden="true"></div>
 
   <!-- Closer look: opened from the Core stop; assets/pcb/closer.js fills the parts and runs the 3D -->
@@ -1025,7 +1091,7 @@
       { rect: q([1534, 32, 2272, 389]), dim: 0 },            // panel, screws, junction box (no blur)
       { rect: q([1673, 371, 2038, 506]), dim: 0, hull: 1445 / 3840 },           // OLED, button, LED (blur off for now)
       { rect: q([1520, 870, 2260, 1160]), dim: 0 },          // the carrier PCB, its own layer (blur off for now)
-      { rect: q([1604, 1786, 2211, 2146]), phone: q([1655, 1890, 2135, 2146]), dim: 0 },   // the five probes (no blur); phones go closer
+      { rect: q([1604, 1786, 2211, 2146]), phone: q([1560, 1548, 2250, 2140]), dim: 0 },   // the five probes; phones keep the whole hull so nothing is cut at the top
     ];
     // The close-ups show each part smaller than its area allows: they're AI renders, so any mistake stays
     // small. Desktop only (phones are small already); ?cu= overrides it to compare.
@@ -1033,24 +1099,26 @@
     // Pins, measured on assets/final/end_E3.png (4K px): `to` is the hairline to the tag, in 4K px.
     // Phones get numbered badges that match the legend instead of tags (`off`: css px beside the part it would cover). The core has none: its parts
     // live in the closer look (assets/pcb/closer.js). E3 has no deck socket, so that one has no pin.
+    // V2: each dot sits on the edge of the feature it names (never on the LED, the button or a probe's tip), and the
+    // phone badges carry the same numbers as the rows beside them.
     const PINS = {
       1: [
-        { at: [1760, 140], to: [0, -135], side: "n", t: "5 W · 6 V poly panel" },
-        { at: [2193, 40], to: [0, -36], side: "n", t: "4 × M3 stainless" },
-        { at: [1882, 223], to: [180, 0], side: "e", t: "2-pin waterproof plug" },
+        { at: [1760, 112], to: [0, -110], side: "n", t: "5 W, 6 V poly panel" },
+        { at: [2193, 22], to: [0, -18], side: "n", t: "4 × M3 stainless" },
+        { at: [1965, 226], to: [150, 0], side: "e", t: "2-pin waterproof plug" },
       ],
       2: [
-        { at: [1716, 409], phone: false, to: [0, -35], side: "n", t: '0.96" OLED · 128 × 64' },
-        { at: [1886, 439], off: [0, 36], to: [0, 55], side: "s", t: "16 mm IP67 button" },
-        { at: [1973, 443], off: [0, 30], to: [0, -126], side: "n", t: "Status LED · green / red" },
+        { n: 1, at: [1760, 400], off: [0, -14], to: [0, -100], side: "n", t: 'Screen', sub: '0.96" OLED' },
+        { n: 2, at: [1886, 472], off: [0, 14], to: [0, 124], side: "s", t: "Button", sub: "16 mm IP67" },
+        { n: 3, at: [1973, 420], off: [0, -14], to: [0, -120], side: "n", t: "Status light", sub: "green / red" },
       ],
       4: [
-        { at: [1724, 2110], t: '<span class="keep">pH</span>', sub: "SEN0169-V2" },
-        { at: [1804, 2100], t: "Dissolved O₂", sub: "SEN0237-A" },
-        { at: [1888, 2105], t: "Conductivity", sub: "DFR0300" },
-        { at: [1976, 2010], t: "Turbidity", sub: "SEN0189" },
-        { at: [2062, 1990], t: "Temperature", sub: "DS18B20" },
-      ].map((p, i) => ({ ...p, to: [0, 2138 - p.at[1]], side: "s", drop: i % 2 ? 46 : 0 })),   // two rows: the probes sit too close for five tags side by side
+        { at: [1724, 2128], t: "pH", sub: "SEN0161-V2" },
+        { at: [1804, 2110], t: "Oxygen", sub: "SEN0237-A" },
+        { at: [1888, 2118], t: "Conductivity", sub: "DFR0300" },
+        { at: [1976, 2024], t: "Turbidity", sub: "SEN0189" },
+        { at: [2062, 2000], t: "Temperature", sub: "DS18B20" },
+      ].map((p, i) => ({ ...p, to: [0, 2150 - p.at[1]], side: "s", drop: i % 2 ? 46 : 0 })),   // two rows: the probes sit too close for five tags side by side
     };
 
     const loadImg = (src) => new Promise((res) => { const i = new Image(); i.decoding = "async"; i.onload = i.onerror = () => res(i); i.src = src; });
@@ -1100,6 +1168,12 @@
       const widest = Math.max(...[...head.querySelectorAll(".hl .line > span")].map((el) => el.offsetWidth));
       head.style.setProperty("--hfs", `${Math.min((100 * colW * 0.97) / widest, portrait ? (vh < 620 ? 0.06 : 0.075) * vh : short ? 0.13 * vh : 0.15 * vh, 132)}px`);
       // phones: the product sits under the copy, so each stop's area starts below its slide
+      // one line where every stop's copy starts: as high as the tallest stop needs to stay clear of the stop menu
+      if (!portrait && !short) {
+        copy.style.removeProperty("--anchor");
+        const tallest = Math.max(...slides.slice(1).map((s) => s.offsetHeight));
+        copy.style.setProperty("--anchor", `${Math.round(Math.max(96, Math.min(0.22 * vh, 220, toc.offsetTop - 28 - tallest)))}px`);
+      }
       slideBottom = slides.map((s) => copy.offsetTop + s.offsetTop + s.offsetHeight);
     }
     let slideBottom = [];
@@ -1135,7 +1209,52 @@
       W = s.wide ? Math.min(W, heroPose.W) : Math.min(W, maxW()) * (portrait ? 1 : CU_SCALE);
       // narrow desktops: the chassis around the screen and button stays clear of the copy
       if (s.hull && !portrait) W = Math.min(W, ((area[0] + area[2]) / 2 - (copy.offsetLeft + Math.min(0.34 * vw, 500)) - 24) / ((s.rect[0] + s.rect[2]) / 2 - s.hull));
-      return { W, u: (rect[0] + rect[2]) / 2, v: (rect[1] + rect[3]) / 2, sx: (area[0] + area[2]) / 2, sy: (area[1] + area[3]) / 2, dim: s.dim, focus: rect };
+      const P = { W, u: (rect[0] + rect[2]) / 2, v: (rect[1] + rect[3]) / 2, sx: (area[0] + area[2]) / 2, sy: (area[1] + area[3]) / 2, dim: s.dim, focus: rect };
+      return s.wide ? P : frameStop(P, area, rect);
+    }
+    // The exploded column is a stack of parts with thin empty rows between them (measured on the 4K end frame). A close-up
+    // has to crop the stack; the camera never leaves a sliver of a part at the top or bottom edge (the orange smear under
+    // the header on Electronics, the lid's screws at the foot of Solar). It cuts in a gap, or through a good share of a
+    // part, by panning and, if a gap pair frames the subject well, by zooming a little. Camera only: the pictures are untouched.
+    const PART_ROWS = [[30, 240], [308, 586], [619, 870], [904, 1128], [1164, 1502], [1548, 2130]];
+    const GAP_ROWS = [0, 274, 602, 887, 1146, 1525, 2160];
+    function frameStop(P, area, rect) {
+      const top = (portrait ? area[1] : 90) - 40, bot = vh;   // the header's (or copy's) clear, and the screen's foot
+      const aim = portrait ? 0.34 : 0.5;
+      const W0 = P.W, Wcap = Math.min(maxW(), (area[2] - area[0]) / (rect[2] - rect[0]));
+      const r0 = rect[1] * 2160, r1 = rect[3] * 2160;
+      const rowAt = (c, y) => c.v * 2160 + ((y - c.sy) * 3840) / c.W;   // the 4K row shown at screen y
+      const score = (c) => {
+        let k = 1.5 * Math.abs(Math.log(c.W / W0));
+        const yA = c.sy + ((r0 - c.v * 2160) * c.W) / 3840, yB = c.sy + ((r1 - c.v * 2160) * c.W) / 3840;
+        if (yA < top - 1 || yB > bot + 1) k += 20;                       // the subject itself is cut
+        for (const [y, isTop] of [[top, true], [bot, false]]) {
+          const r = rowAt(c, y), part = PART_ROWS.find(([a, b]) => r > a + 2 && r < b - 2);
+          if (!part) continue;
+          const seen = isTop ? (part[1] - r) / (part[1] - part[0]) : (r - part[0]) / (part[1] - part[0]);
+          k += isTop ? 3 + 4 * Math.max(0, 0.5 - seen) : 6 * Math.max(0, 0.7 - seen);   // the top fades under the header: any cut there reads as a smear
+        }
+        k += 4 * Math.abs(((yA + yB) / 2 - (top + (bot - top) * aim)) / (bot - top));   // and the subject near the middle (phones: a little higher, under the copy)
+        return k;
+      };
+      const pose = (W, v, sy) => ({ ...P, W, v, sy });
+      const cands = [P];
+      // pans: an edge on a gap
+      for (const g of GAP_ROWS) { cands.push(pose(W0, g / 2160, top)); cands.push(pose(W0, g / 2160, bot)); }
+      // gap pairs: the stack between two gaps fills the height exactly
+      for (const a of GAP_ROWS) for (const b of GAP_ROWS) if (b > a) {
+        const W = (3840 * (bot - top)) / (b - a);
+        if (W <= Wcap && W > 0.7 * W0 && W < 1.35 * W0) cands.push(pose(W, a / 2160, top));
+      }
+      // the subject held in the middle, zoomed so the edge above or below it lands on a gap
+      const c = (r0 + r1) / 2, mid = top + (bot - top) * aim;
+      for (const g of GAP_ROWS) {
+        const W = g > r1 ? (3840 * (bot - mid)) / (g - c) : g < r0 ? (3840 * (mid - top)) / (c - g) : 0;
+        if (W && W <= 1.05 * Wcap && W > 0.85 * W0 && W < 1.45 * W0) cands.push(pose(W, c / 2160, mid));
+      }
+      const best = cands.reduce((m, c) => (score(c) < score(m) ? c : m));
+      if (LOG) window.__frame = { top, bot, W0, Wcap, best: { W: best.W, v: best.v * 2160, sy: best.sy, s: score(best), topRow: rowAt(best, top), botRow: rowAt(best, bot) } };
+      return best;
     }
     function mixPose(a, b, k) {
       return {
@@ -1612,8 +1731,7 @@
       powered = true;
       heroKey = framesKey = "";
       landT = now;
-      setTimeout(() => { word.classList.add("on"); wordPre.classList.add("on"); }, 300);
-      setTimeout(() => document.body.classList.add("cta-on"), 1000);
+      setTimeout(() => { word.classList.add("on"); wordPre.classList.add("on"); document.body.classList.add("cta-on"); }, 300);
       animUntil = now + 1300;
       render();
       requestRender();
@@ -1795,10 +1913,12 @@
       relT = setTimeout(() => { if (held) return releaseSoon(); caught = false; document.documentElement.style.overflow = ""; }, 200);
     }
     function planState() {   // light page colours and no tour header while the plan fills the screen
-      const on = plan.getBoundingClientRect().top < vh * 0.5;
+      const r = plan.getBoundingClientRect(), on = r.top < vh * 0.5 && r.bottom > 64;
+      if (onPlan) topChip();
       if (on === onPlan) return;
       onPlan = on;
       document.body.classList.toggle("on-plan", on);
+      topChip();
       barColour();
     }
     // scrolling during the intro: take over from wherever the parts are
@@ -1960,9 +2080,10 @@
       img.loading = "eager";
       img.decode().then(go, go);   // never slide in an empty picture
     }), { rootMargin: "0px 0px -18% 0px" });
-    document.querySelectorAll(".pl-cost tbody tr").forEach((tr) => probesIn.observe(tr));
+    document.querySelectorAll(".sx-row").forEach((tr) => probesIn.observe(tr));
     document.querySelectorAll("[data-act=inside]").forEach((el) => el.addEventListener("click", (ev) => {
       ev.preventDefault();
+      if (pastTour() || window.scrollY > section.offsetTop + section.offsetHeight) { anim = null; queued = 0; wasPast = false; lastP = ANCH[1]; scrollToP(ANCH[1]); syncTo(ANCH[1]); return; }
       if (performance.now() < lockUntil) return;
       if (tour < 0) intent(1); else goStop(0);
     }));
@@ -2010,7 +2131,12 @@
     // the top menu: the stop menu's chip, sliding to the link you point at
     const topNav = $("header nav"), topLinks = [...topNav.querySelectorAll("a")];
     let topAt = -1;
-    topChip = (i = document.body.classList.contains("flooded") ? 0 : -1) => {
+    // which link is "here": the section under the header on the pale band, else Inside on the tour
+    const here = () => {
+      if (document.body.classList.contains("on-plan")) { let k = -1; topLinks.forEach((a, n) => { const el = a.hash && document.querySelector(a.hash); if (n && el && el.getBoundingClientRect().top < vh * 0.5) k = n; }); return k; }
+      return document.body.classList.contains("flooded") ? 0 : -1;
+    };
+    topChip = (i = here()) => {
       const a = topLinks[i], chip = topNav.querySelector(".chip"), was = topNav.classList.contains("at");
       topNav.classList.toggle("at", !!a?.offsetWidth);
       if (a?.offsetWidth) {
@@ -2025,12 +2151,17 @@
     topLinks.forEach((a, i) => { a.addEventListener("pointerenter", () => topChip(i)); a.addEventListener("focus", () => topChip(i)); a.addEventListener("blur", () => topChip()); });
     topNav.addEventListener("pointerleave", () => topChip());
 
-    document.querySelector('header a[href="#plan"]').addEventListener("click", (ev) => {
+    // links to the sections after the tour: a plain jump, no scrubbing through the tour
+    document.querySelectorAll("a[data-jump]").forEach((a) => a.addEventListener("click", (ev) => {
+      const el = document.querySelector(a.getAttribute("href"));
+      if (!el) return;
       ev.preventDefault();
-      anim = null; queued = 0;
-      window.scrollTo(0, plan.getBoundingClientRect().top + window.scrollY);   // a plain jump, no scrubbing through the tour
-      plan.focus({ preventScroll: true });
-    });
+      anim = null; queued = 0; wasPast = true;
+      window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 72);
+      el.focus({ preventScroll: true });
+    }));
+    // the footer's way home: straight back to the landing buoy
+    $("#toTop").addEventListener("click", () => { queued = 0; wasPast = false; goTop(); $(".brand").focus({ preventScroll: true }); });
     tocItems.forEach((b, i) => b.addEventListener("click", () => { if (performance.now() >= lockUntil || !anim?.explode) goStop(i); }));
 
     // ---------- closer look (Core stop): the carrier board as live 3D, loaded on demand ----------
@@ -2056,7 +2187,7 @@
       const hit = PARTS_AT.find(([, x0, y0, x1, y1]) => u >= x0 && u <= x1 && v >= y0 && v <= y1);
       return { name: hit ? hit[0] : "background", detail: `stop ${tour} ${tocItems[tour].textContent}, picture at ${u}, ${v}` };
     };
-    function loadCloser() { return (closerMod ||= import("./assets/pcb/closer.js?v=17").then((m) => (closerApi = m)).catch((e) => { closerMod = null; throw e; })); }
+    function loadCloser() { return (closerMod ||= import("./assets/pcb/closer.js?v=18").then((m) => (closerApi = m)).catch((e) => { closerMod = null; throw e; })); }
     function closerOpen() { return document.documentElement.classList.contains("closer-open"); }
     function prefetchCloser() {
       if (navigator.connection?.saveData) return;
@@ -2166,8 +2297,8 @@
       if (!quick) await wait(420);
       word.classList.add("on");
       wordPre.classList.add("on");
+      document.body.classList.add("cta-on");   // with the lockup, not after it
       await wake(quick ? 150 : 70);
-      setTimeout(() => document.body.classList.add("cta-on"), quick ? 0 : 500);
     }
     press.addEventListener("click", () => {
       if (!powered) return powerOn();
