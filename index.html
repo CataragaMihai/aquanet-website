@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AquaNet</title>
-  <meta name="description" content="AquaNet is a solar-powered buoy designed to measure water quality. See every part in 3D, the plan and the cost.">
+  <meta name="description" content="AquaNet is a small solar water device designed to measure water quality. See every part in 3D, the plan and the cost.">
   <meta name="theme-color" content="#000000">
   <link rel="icon" href="assets/meta/icon.svg?v=2" type="image/svg+xml">
   <link rel="icon" href="assets/meta/icon-32.png?v=2" sizes="32x32" type="image/png">
@@ -18,7 +18,7 @@
   <meta property="og:image" content="https://aquanet-md.onrender.com/assets/meta/landing.jpg?v=2">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="The AquaNet landing page: the orange buoy in front of the words This is AquaNet">
+  <meta property="og:image:alt" content="The AquaNet landing page: the orange AquaNet device in front of the words This is AquaNet">
   <meta name="twitter:card" content="summary_large_image">
   <script>
     document.documentElement.classList.add("js");
@@ -35,12 +35,11 @@
   <style>
     :root {
       /* AquaNet's four colours (V2, Mihai): every surface is one of these, a tint of one, or its ink */
-      --orange: #e8692e;      /* the buoy, sampled from the render: an accent only ("magic"), never a surface */
+      --orange: #e8692e;      /* the device, sampled from the render: an accent only (focus rings), never a surface */
       --cream: #eeeae0;       /* cream white: the light sections, and the ink on black and lake */
       --black: #000000;       /* premium black: the landing, the loader, the nav bar */
       --lake: #062a25;        /* deep lake green: the tour and the footer */
       --ink: #111412;         /* text on cream (15.4:1) */
-      --mint: #8ee6c4;        /* V1's cyan, Mihai's one exception to the four colours: the word "magic" only */
       --bg: var(--black);
       --hero: var(--black);
       --fg: var(--cream);
@@ -86,10 +85,12 @@
       position: fixed; inset: 0 0 auto 0; z-index: 30; height: 64px;
       display: flex; justify-content: space-between; align-items: center;
       padding: 0 clamp(16px, 4vw, 48px); color: var(--cream); transition: opacity 200ms ease, visibility 200ms;
-      /* one premium black bar over black, lake and cream alike; a cream hairline marks its edge */
-      background: color-mix(in srgb, var(--black) 86%, transparent); box-shadow: inset 0 -1px 0 rgba(238, 234, 224, 0.1);
-      -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2);
+      /* translucent black glass (Mihai: "make it translucent"): the page shows through, blurred, as it scrolls under;
+         a cream hairline marks its edge. Over the cream band it darkens so the links keep 4.5:1 */
+      background: color-mix(in srgb, var(--black) 58%, transparent); box-shadow: inset 0 -1px 0 rgba(238, 234, 224, 0.12);
+      -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6);
     }
+    body.on-plan header { background: color-mix(in srgb, var(--black) 74%, transparent); }
     .brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font-weight: 600; font-size: 16px; letter-spacing: -0.01em; }
     .brand svg { width: 22px; height: 22px; overflow: visible; transition: scale 500ms var(--ease-out); }
     /* hover: the network folds up into a turning 3D mesh and unfolds back (the script draws .mesh) */
@@ -99,7 +100,7 @@
     /* a classic bar (Mihai): plain links on the black, muted until pointed at; the part of the page you're in is
        full cream with a thin underline */
     header nav { display: flex; gap: clamp(20px, 2.6vw, 36px); font-size: 15px; font-weight: 500; letter-spacing: -0.01em; }
-    header nav a { position: relative; display: flex; align-items: center; height: 44px; color: color-mix(in srgb, var(--cream) 66%, var(--black)); text-decoration: none; transition: color 150ms ease; }
+    header nav a { position: relative; display: flex; align-items: center; height: 44px; color: color-mix(in srgb, var(--cream) 74%, var(--black)); text-decoration: none; transition: color 150ms ease; }
     header nav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 9px; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform 240ms var(--ease-out); }
     header nav a:is([aria-current], :focus-visible) { color: var(--cream); }
     header nav a[aria-current]::after { transform: none; }
@@ -108,7 +109,7 @@
     body.on-plan .toc { opacity: 0; visibility: hidden; }
     body.on-plan :focus-visible { outline-color: var(--n-fg); }
     header :focus-visible { outline-color: var(--cream); }
-    @media (prefers-reduced-transparency: reduce) { header { background: var(--black); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+    @media (prefers-reduced-transparency: reduce) { body header { background: var(--black) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; } }
 
     .btn {
       display: inline-flex; align-items: center; gap: 10px; height: 46px; padding: 0 20px;
@@ -232,7 +233,7 @@
     :is(.slide, .facts) > * { transform: translateY(10px); transition: transform 150ms ease-out; }
     .slide.on > *, .slide.on .facts > * { transform: none; transition: transform 420ms var(--ease-out) calc(100ms + var(--i, 0) * 45ms); }
 
-    /* THE magic / HAPPENS / HERE : the hero's lockup, one floor down */
+    /* WHAT IS / AQUANET? : the Overview question, the hero lockup one floor down (Mihai 2026-12-22) */
     .hl { font-family: var(--font); font-weight: 600; letter-spacing: -0.05em; }
     .head { --hfs: 96px; }   /* fitted to the column in layout() */
     .hl { font-size: var(--hfs); line-height: 0.92; }
@@ -243,7 +244,6 @@
     em { font-family: var(--serif); font-style: italic; font-weight: 400; text-transform: none; letter-spacing: -0.01em; color: var(--m-accent); }
     .hl em { font-size: 1.1em; line-height: 0; letter-spacing: -0.02em; }
     [data-theme="paper"] em { color: var(--m-accent); }
-    [data-theme="lake"] em { color: var(--mint); }
     .head .lead { opacity: 0; transition: opacity 200ms ease-out; }
     .slide.on:is(.head) .lead { opacity: 1; transition: opacity 400ms var(--ease-out) 150ms; }
 
@@ -286,10 +286,9 @@
     /* V3's pins (Mihai): a hollow ring that leaves the part visible, a hairline, a quiet lake-glass label */
     .dot { width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--m-ink), 0 0 0 2px color-mix(in srgb, var(--m-bg) 55%, transparent); }
     .dot.num { width: 22px; height: 22px; margin: -11px 0 0 -11px; display: grid; place-items: center; font: 500 11px/1 var(--mono); background: var(--m-tag); color: var(--m-tag-fg); box-shadow: 0 0 0 2px color-mix(in srgb, var(--m-bg) 80%, transparent); pointer-events: auto; cursor: default; }
-    /* the label is V1's (Mihai): a cream chip in mono caps; V3's ring and leader stay */
-    .tag { padding: 6px 9px; border-radius: 7px; background: var(--m-tag); color: var(--m-tag-fg); white-space: nowrap; font: 500 11.5px/1.25 var(--mono); letter-spacing: 0.03em; text-transform: uppercase; }
-    .tag small { display: block; font-size: 10.5px; opacity: 0.7; }
-    .tag .keep { text-transform: none; }
+    /* the label is V3's (Mihai, everywhere): sentence case on lake glass with a cream hairline, a muted mono second line */
+    .tag { padding: 7px 10px; border-radius: 8px; background: color-mix(in srgb, var(--m-bg) 88%, transparent); box-shadow: inset 0 0 0 1px var(--m-faint); color: var(--m-ink); white-space: nowrap; font: 500 13px/1.25 var(--font); letter-spacing: -0.005em; }
+    .tag small { display: block; margin-top: 2px; font: 400 11px/1.2 var(--mono); color: var(--m-muted); }
     .tag.n { translate: -50% calc(-100% - 2px); transform-origin: 50% 100%; text-align: center; }
     .tag.s { translate: -50% 2px; transform-origin: 50% 0; text-align: center; }
     .tag.e { translate: 2px -50%; transform-origin: 0 50%; }
@@ -322,9 +321,10 @@
     .after .lead { color: var(--n-muted); }
     .after .lead b { color: var(--n-fg); }
     .after :focus-visible { outline-color: var(--n-fg); }
-    .sec-head { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 24px clamp(32px, 6vw, 96px); align-items: end; margin-bottom: clamp(40px, 6vh, 64px); }
-    .sec-head .lead { margin: 0; max-width: 26em; }
+    .sec-head { margin-bottom: clamp(40px, 6vh, 64px); }   /* the title alone: the section leads are gone (Mihai) */
     .after .ttl { max-width: 13em; }
+    /* Versions takes the landing headline's scale (Mihai: "enlarge") */
+    .after #vsT { font-size: clamp(44px, 8.4vw, 128px); line-height: 0.92; letter-spacing: -0.05em; max-width: 12em; }
     code { font: 500 0.8em/1.3 var(--mono); letter-spacing: 0.01em; }
     .rd { font: 500 1em/1.2 var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
     .fine { font-size: 14px; line-height: 1.5; color: var(--n-muted); max-width: 62em; }
@@ -333,8 +333,18 @@
     /* film: the headline, then the buoy on the lake as large as one screen allows, centred */
     .film { display: grid; justify-items: center; row-gap: clamp(32px, 5vh, 56px); text-align: center; }
     .film .ttl { margin: 0; }
-    .film-frame { width: min(100%, (100svh - 280px) * 16 / 9); min-width: min(100%, 640px); aspect-ratio: 16 / 9; border-radius: 24px; overflow: hidden; background: var(--n-dim); box-shadow: 0 40px 80px -48px color-mix(in srgb, var(--n-fg) 45%, transparent); }
+    .film-frame { width: min(100%, (100svh - 280px) * 16 / 9); min-width: min(100%, 640px); aspect-ratio: 16 / 9; border-radius: 24px; overflow: clip; background: var(--n-dim); box-shadow: 0 40px 80px -48px color-mix(in srgb, var(--n-fg) 45%, transparent); }
     .film-frame video { display: block; width: 100%; height: 100%; object-fit: cover; }
+    /* the curtain (Mihai): nothing at first, then the film opens from a slit in the middle as you scroll to it, both sides
+       parting, the picture settling from a slight zoom. The first reveal follows the scroll (smoothed, forward only); once
+       open it stays open (Mihai: not on scrolling back). The script sets the paused animations' time. The end inset is
+       negative so the shadow shows. */
+    @keyframes curtain { from { clip-path: inset(6% 50% 6% 50%); } 12% { clip-path: inset(3% 49.6% 3% 49.6%); } to { clip-path: inset(-90px -90px -90px -90px); } }
+    @keyframes curtain-in { from { transform: scale(1.18); } to { transform: none; } }
+    @media (prefers-reduced-motion: no-preference) {
+      .js .film-frame:not(.open) { animation: curtain 1000ms cubic-bezier(0.77, 0, 0.175, 1) both paused; }
+      .js .film-frame:not(.open) video { animation: curtain-in 1000ms cubic-bezier(0.77, 0, 0.175, 1) both paused; }
+    }
 
     /* sensors: one ruled row per probe; the probe slides in from the edge of the screen */
     .sx-list { list-style: none; border-bottom: 1px solid var(--n-line); }
@@ -365,38 +375,38 @@
     .vs-card dl div { display: grid; grid-template-columns: 7em 1fr; gap: 12px; padding: 12px 0; border-top: 1px solid var(--n-line); font-size: 16px; line-height: 1.4; }
     .vs-card dt { color: var(--n-muted); }
 
-    /* where it stands: six steps to the lake. On arrival the line draws step to step, each node and its words
-       come in as the line reaches them, then the current step (Bench) fills and breathes out three times. */
-    .pl-steps { list-style: none; display: grid; grid-template-columns: repeat(6, 1fr); gap: 0 20px; counter-reset: s; --step: 200ms; }
-    .pl-steps li { counter-increment: s; position: relative; padding-top: 24px; }
-    .pl-steps li::after { content: ""; position: absolute; top: -1px; left: 0; right: 0; height: 1px; background: color-mix(in srgb, var(--n-fg) 28%, transparent); transform-origin: left; }
-    .pl-steps li::before { content: counter(s); position: absolute; z-index: 1; top: -13px; left: 0; width: 25px; height: 25px; display: grid; place-items: center; border-radius: 50%; font: 600 12px/1 var(--font); font-variant-numeric: tabular-nums; background: var(--n-bg); box-shadow: inset 0 0 0 1px var(--n-fg); }
+    /* where it stands: six steps to the lake (Mihai: "the timeline animations are boring"). The route draws with the scroll,
+       ink over a hairline; each node pops as the line reaches it and its words rise out of a mask; Bench, where it stands
+       now, is filled and keeps a slow live ring. Scrolling back up runs it backwards. The script sets --f (0..1) per step. */
+    .pl-steps { list-style: none; display: grid; grid-template-columns: repeat(6, 1fr); gap: 0 20px; counter-reset: s; }
+    .pl-steps li { counter-increment: s; position: relative; padding-top: 24px; box-shadow: inset 0 1px 0 color-mix(in srgb, var(--n-fg) 16%, transparent); }
+    .pl-steps li::after { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: var(--n-fg); transform-origin: left; transform: scaleX(var(--f, 1)); }
+    .pl-steps li::before { content: counter(s); position: absolute; z-index: 1; top: -12px; left: 0; width: 25px; height: 25px; display: grid; place-items: center; border-radius: 50%; font: 600 12px/1 var(--font); font-variant-numeric: tabular-nums; background: var(--n-bg); box-shadow: inset 0 0 0 1px var(--n-fg); }
     .pl-steps li.next::before { background: var(--n-fg); color: var(--n-bg); }
+    .pl-steps .ring { position: absolute; top: -12px; left: 0; width: 25px; height: 25px; border-radius: 50%; box-shadow: 0 0 0 1px var(--n-fg); opacity: 0; pointer-events: none; }
     .pl-steps b { display: block; font-weight: 600; font-size: 17px; line-height: 1.3; }
     .pl-steps span { display: block; margin-top: 4px; font-size: 15px; line-height: 1.45; color: var(--n-muted); }
-    @keyframes now-ring { from { box-shadow: inset 0 0 0 1px var(--n-fg), 0 0 0 0 color-mix(in srgb, var(--n-fg) 28%, transparent); } to { box-shadow: inset 0 0 0 1px var(--n-fg), 0 0 0 12px color-mix(in srgb, var(--n-fg) 0%, transparent); } }
+    @keyframes live { from { opacity: 0.6; transform: none; } to { opacity: 0; transform: scale(2.2); } }
     @media (prefers-reduced-motion: no-preference) {
-      .js .pl-steps li::after { transition: transform 420ms var(--ease-out) calc(var(--i, 0) * var(--step)); }
-      .js .pl-steps li::before { transition: opacity 260ms var(--ease-out) calc(var(--i, 0) * var(--step)), transform 260ms var(--ease-out) calc(var(--i, 0) * var(--step)); }
-      .js .pl-steps :is(b, span) { transition: opacity 360ms var(--ease-out) calc(var(--i, 0) * var(--step) + 60ms), transform 360ms var(--ease-out) calc(var(--i, 0) * var(--step) + 60ms); }
-      .js .pl-steps:not(.in) li::after { transform: scaleX(0); }
-      .js .pl-steps:not(.in) li::before { opacity: 0; transform: scale(0.85); }
-      .js .pl-steps:not(.in) :is(b, span) { opacity: 0; transform: translateY(8px); }
-      /* the current step waits for the whole line, then fills: "this is where it is" */
-      .js .pl-steps li.next::before { transition-property: opacity, transform, background-color, color; transition-duration: 260ms, 260ms, 300ms, 300ms; transition-delay: 0ms, 0ms, calc(6 * var(--step) + 200ms), calc(6 * var(--step) + 200ms); }
-      .js .pl-steps:not(.in) li.next::before { background: var(--n-bg); color: var(--n-fg); }
-      .js .pl-steps.in li.next::before { animation: now-ring 1600ms var(--ease-out) calc(6 * var(--step) + 400ms) 3; }
+      /* the node: a small spring (easeOutBack, easings.net) as the line arrives; it shrinks back quietly when you scroll up */
+      .js .pl-steps li::before { transition: transform 460ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 180ms var(--ease-out); }
+      .js .pl-steps li:not(.on)::before { opacity: 0; transform: scale(0.5); transition-duration: 200ms, 150ms; transition-timing-function: var(--ease-out); }
+      /* the words rise out of their own box: the clip moves with them, so the mask stays put */
+      .js .pl-steps :is(b, span) { clip-path: inset(-0.3em -1em 0 -1em); transition: transform 560ms var(--ease-out) 60ms, clip-path 560ms var(--ease-out) 60ms; }
+      .js .pl-steps span { transition-delay: 130ms; }
+      .js .pl-steps li:not(.on) :is(b, span) { transform: translateY(100%); clip-path: inset(-0.3em -1em 100% -1em); transition-duration: 180ms; transition-delay: 0ms; }
+      .js .pl-steps li.next.on .ring { animation: live 2400ms var(--ease-out) 400ms infinite; }
     }
     @media (max-width: 1100px) { .pl-steps { grid-template-columns: repeat(3, 1fr); row-gap: 40px; } }
 
     /* the end, after APA's footer, on the landing's black: the page closes where it began, on the hairline grid
-       and the THIS IS / AQUANET lockup, which rises out of its baseline once when it comes into view */
+       and the AQUANET mark (Mihai: no THIS IS here), which rises out of its baseline once when it comes into view */
     .ft { position: relative; overflow: hidden; background: var(--black); color: var(--cream); --ft-muted: color-mix(in srgb, var(--cream) 62%, var(--black)); --ft-line: color-mix(in srgb, var(--cream) 14%, transparent); }
     .ft::before { content: ""; position: absolute; inset: 0; pointer-events: none;
       background: linear-gradient(90deg, color-mix(in srgb, var(--cream) 7%, transparent) 1px, transparent 1px) 50% 0 / 72px 72px,
                   linear-gradient(0deg, color-mix(in srgb, var(--cream) 7%, transparent) 1px, transparent 1px) 50% 100% / 72px 72px;
       -webkit-mask-image: radial-gradient(70% 90% at 50% 62%, #000 20%, transparent 100%); mask-image: radial-gradient(70% 90% at 50% 62%, #000 20%, transparent 100%); }
-    .ft-in { position: relative; container-type: inline-size; padding: clamp(40px, 6vh, 64px) var(--gut) max(clamp(28px, 4vh, 40px), env(safe-area-inset-bottom)); }
+    .ft-in { position: relative; container-type: inline-size; padding: clamp(24px, 4vh, 40px) var(--gut) max(clamp(20px, 3vh, 32px), env(safe-area-inset-bottom)); }
     .ft-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 32px; font-size: 17px; }
     .ft-top nav { display: flex; flex-wrap: wrap; gap: 4px clamp(20px, 2.6vw, 36px); }
     .ft :is(a, button) { position: relative; display: inline-flex; align-items: center; gap: 10px; padding: 12px 0; border: 0; background: none; cursor: pointer; color: var(--ft-muted); font: inherit; text-decoration: none; transition: color 150ms ease; }
@@ -410,19 +420,22 @@
       .ft #toTop:hover i { transform: translateY(-3px); box-shadow: inset 0 0 0 1px var(--cream); }
     }
     .ft #toTop:active i { transform: scale(0.94); }
-    .ft-mark { margin: clamp(64px, 12vh, 128px) 0 clamp(40px, 7vh, 72px); font-family: "Syne", sans-serif; font-weight: 800; letter-spacing: -0.035em; line-height: 0.8; text-transform: uppercase; white-space: nowrap; }
-    .ft-pre { display: block; margin: 0 0 0.12em 0.03em; font-size: 3.4cqi; }
+    .ft-mark { margin: clamp(28px, 5vh, 56px) 0 clamp(30px, 5vh, 48px); font-family: "Syne", sans-serif; font-weight: 800; letter-spacing: -0.035em; line-height: 0.8; text-transform: uppercase; white-space: nowrap; }
     .ft-word { display: block; font-size: 11.9cqi; text-align: center; }
     @media (prefers-reduced-motion: no-preference) {
       .js .ft-mark > span { transition: clip-path 1100ms var(--ease), transform 1100ms var(--ease); }
-      .js .ft-mark .ft-word { transition-delay: 120ms; }
       .js .ft:not(.in) .ft-mark > span { clip-path: inset(0 0 100% 0); transform: translateY(0.35em); }
     }
-    .ft-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding-top: 20px; border-top: 1px solid var(--ft-line); font-size: 15px; color: var(--ft-muted); }
+    .ft-meta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 24px; padding-top: 18px; border-top: 1px solid var(--ft-line); font-size: 15px; color: var(--ft-muted); }
+    /* the credit (Mihai: name, UTM and a way to reach him), in cream so it reads as the footer's signature, not small print */
+    .ft-by { color: var(--cream); }
+    .ft .ft-by a { display: inline; padding: 0; margin-left: 0.35em; color: var(--cream); text-decoration: underline; text-decoration-color: var(--ft-line); text-underline-offset: 4px; text-decoration-thickness: 1px; transition: text-decoration-color 150ms ease; white-space: nowrap; }
+    .ft-by a i { margin-left: 3px; font-size: 0.9em; vertical-align: -1px; display: inline-block; transition: transform 200ms var(--ease-out); }
+    .ft .ft-by a:focus-visible { text-decoration-color: var(--cream); }
+    @media (hover: hover) and (pointer: fine) { .ft .ft-by a:hover { text-decoration-color: var(--cream); } .ft-by a:hover i { transform: translate(2px, -2px); } }
     .ft :focus-visible { outline-color: var(--cream); }
 
     @media (max-width: 1000px) {
-      .sec-head { grid-template-columns: minmax(0, 1fr); }
       .sx-row { grid-template-columns: minmax(0, 1fr) auto; }
       .sx-total { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
       .sx-row img { grid-column: 1 / -1; width: min(100% + var(--gut), 560px); }
@@ -447,7 +460,6 @@
       .ft-top nav { column-gap: 20px; }
       .ft-meta { font-size: 14px; }
       .ft::before { background-size: 48px 48px; }
-      .ft-pre { font-size: 5cqi; }
     }
 
     @media (max-width: 720px), (orientation: portrait) {
@@ -471,7 +483,8 @@
       .cl-open-wrap { margin-top: 14px; }
       .toc { left: 16px; right: 16px; bottom: 20px; margin: auto; width: fit-content; }
       :is(header, .toc, .go, .cl-bar, .cl-close) { -webkit-backdrop-filter: none; backdrop-filter: none; }   /* a blur over a moving canvas costs every frame */
-      header { background: var(--black); }
+      header { background: color-mix(in srgb, var(--black) 70%, transparent); }   /* the tour under it is flat lake or black: no blur needed */
+      body.on-plan header { background: color-mix(in srgb, var(--black) 74%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.6); backdrop-filter: blur(16px) saturate(1.6); }
       .toc { background: color-mix(in srgb, var(--m-glow) 50%, var(--m-bg)); }
     }
     .slide[data-stop="2"] .facts .n { display: none; }   /* phones: its two rows are the legend */
@@ -714,16 +727,16 @@
         <div id="backdrop"><canvas id="grid"></canvas></div>
         <canvas id="ffar" aria-hidden="true"></canvas>
         <canvas id="fnear" aria-hidden="true"></canvas>
-        <canvas id="frames" aria-label="AQN-01 buoy disassembling as you scroll"></canvas>
+        <canvas id="frames" aria-label="AquaNet coming apart as you scroll"></canvas>
         <div class="words">
           <div class="word-pre" id="wordPre" aria-hidden="true"></div>
           <h1 class="word" id="word" aria-label="This is AquaNet"></h1>
         </div>
         <canvas id="hero" aria-hidden="true"></canvas>
-        <button class="press" id="press" type="button" aria-label="The buoy's push button: shows the latest readings"></button>
+        <button class="press" id="press" type="button" aria-label="AquaNet's push button: shows the latest readings"></button>
 
         <img id="still" src="assets/hero/hero_lit.webp?v=e3b" width="1337" height="1150" alt="">
-        <div id="skel" role="progressbar" aria-label="Loading the buoy" aria-valuemin="0" aria-valuemax="100"><canvas></canvas></div>
+        <div id="skel" role="progressbar" aria-label="Loading AquaNet" aria-valuemin="0" aria-valuemax="100"><canvas></canvas></div>
         <script>
           // the loader, running before the page's own script arrives: squares fill the buoy's shape from the probes up as the
           // files come in (--p), a liquid pattern keeps drifting through them, and at the end they close up from the middle
@@ -805,24 +818,23 @@
         <div class="copy" id="copy">
           <article class="slide head" data-stop="0">
             <h2 class="hl">
-              <span class="line"><span style="--i:0">The <em>magic</em></span></span>
-              <span class="line"><span style="--i:1">happens</span></span>
-              <span class="line"><span style="--i:2">here</span></span>
+              <span class="line"><span style="--i:0">What is</span></span>
+              <span class="line"><span style="--i:1">AquaNet?</span></span>
             </h2>
-            <p class="lead"><b>AquaNet is a small solar buoy designed to float on a lake,</b> measure the water and send the readings over the mobile network.</p>
+            <p class="lead"><b>AquaNet is a small solar water device.</b> It is designed to float on a lake, measure the water and send the readings over the mobile network.</p>
           </article>
 
           <article class="slide" data-stop="1">
             <h3 class="ttl" style="--i:1">Runs on solar power</h3>
-            <p class="lead" style="--i:2"><b>It needs no cable to the shore.</b> A 5 W panel on top will charge two batteries inside the buoy.</p>
+            <p class="lead" style="--i:2"><b>It needs no cable to the shore.</b> A 5 W panel on top will charge two batteries inside.</p>
             <ul class="facts lg-only">
               <li style="--i:3"><b>Panel</b><span>5 W at 6 V, held by four M3 stainless screws</span></li>
               <li style="--i:4"><b>Charger</b><span>TP4056 module with protection</span></li>
               <li style="--i:5"><b>Batteries</b><span>Two 18650 cells in parallel</span></li>
             </ul>
             <ol class="legend" style="--i:3">
-              <li><i class="n">1</i>5 W · 6 V poly panel</li>
-              <li><i class="n">2</i>4 × M3 stainless</li>
+              <li><i class="n">1</i>5 W, 6 V panel</li>
+              <li><i class="n">2</i>4 × M3 stainless screws</li>
               <li><i class="n">3</i>2-pin waterproof plug</li>
             </ol>
           </article>
@@ -862,7 +874,7 @@
 
         </div>
 
-        <nav class="toc" id="toc" aria-label="Inside the buoy">
+        <nav class="toc" id="toc" aria-label="Inside AquaNet">
           <span class="chip" aria-hidden="true"></span>
           <button type="button">Overview</button><button type="button">Solar</button><button type="button">Chassis</button><button type="button">Electronics</button><button type="button">Sensors</button>
         </nav>
@@ -873,7 +885,7 @@
       <section class="film" id="film" tabindex="-1" aria-labelledby="filmT">
         <h2 class="ttl" id="filmT">On the water</h2>
         <div class="film-frame">
-          <video id="filmVid" muted loop playsinline preload="none" poster="assets/film/lake_poster.jpg" width="2560" height="1440" aria-label="The AquaNet buoy on a lake at dawn, in sun, in rain and at night. Its screen wakes, charges, measures and sends, then sleeps."></video>
+          <video id="filmVid" muted loop playsinline preload="none" poster="assets/film/lake_poster.jpg" width="2560" height="1440" aria-label="AquaNet on a lake at dawn, in sun, in rain and at night. Its screen wakes, charges, measures and sends, then sleeps."></video>
         </div>
       </section>
       <script>
@@ -881,13 +893,33 @@
         (() => {
           const v = document.getElementById("filmVid");
           const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-          if (still) v.controls = true;
+          // the curtain: progress from the frame's top at 15% of its height in view until it is half way up the screen.
+          // Only the furthest point reached counts, the drawn value eases toward it each frame, and at 1 it locks open.
+          if (!still) {
+            const f = v.parentElement, runs = [f, v].map((el) => el.getAnimations()[0]).filter(Boolean);
+            let goal = 0, shown = 0, raf = 0, last = 0;
+            const draw = (now) => {
+              const dt = Math.min(64, now - (last || now)); last = now;
+              shown += (goal - shown) * (1 - Math.exp(-dt / 140));   // critically damped follow: no overshoot, no steps
+              if (goal - shown < 0.002) shown = goal;
+              runs.forEach((a) => { a.currentTime = shown * 1000; });
+              if (shown >= 1) { f.classList.add("open"); removeEventListener("scroll", read); removeEventListener("resize", read); raf = 0; return; }
+              raf = shown < goal ? requestAnimationFrame(draw) : 0;
+              if (!raf) last = 0;
+            };
+            const read = () => {
+              const r = f.getBoundingClientRect(), vh = innerHeight, a0 = vh - 0.15 * r.height, a1 = vh - 0.5 * (vh + r.height);
+              const k = Math.min(1, Math.max(0, (a0 - r.top) / (a0 - a1)));
+              if (k > goal) { goal = k; if (!raf) raf = requestAnimationFrame(draw); }
+            };
+            addEventListener("scroll", read, { passive: true }); addEventListener("resize", read); read();
+          }
           new IntersectionObserver(([e]) => {
             // the size the screen needs: the frame's width in device pixels
             if (e.isIntersecting && !v.src) { v.src = `assets/film/lake_${v.clientWidth * devicePixelRatio > 1300 ? 1440 : 720}.mp4`; v.preload = "auto"; }
             if (still) return;
-            if (e.intersectionRatio > 0.35) v.play().catch(() => {}); else v.pause();
-          }, { rootMargin: "600px 0px", threshold: [0, 0.35] }).observe(v);
+            if (e.intersectionRatio > 0.02) v.play().catch(() => {}); else v.pause();   // plays as the curtain starts to open
+          }, { rootMargin: "600px 0px", threshold: [0, 0.02] }).observe(v);
         })();
       </script>
 
@@ -933,7 +965,6 @@
       <section id="versions" tabindex="-1" aria-labelledby="vsT">
         <div class="sec-head">
           <h2 class="ttl" id="vsT">Two ways to build the brain</h2>
-          <p class="lead">Both are being explored.</p>
         </div>
         <div class="vs-grid">
           <article class="vs-card">
@@ -954,15 +985,14 @@
       <section id="status" tabindex="-1" aria-labelledby="stT">
         <div class="sec-head">
           <h2 class="ttl" id="stT">From the bench to the lake</h2>
-          <p class="lead"><b>A low-cost buoy that stays on a lake and reports on the water.</b> The first version proves it can measure, store and send.</p>
         </div>
         <ol class="pl-steps">
-          <li class="next" aria-current="step"><b>Bench</b><span>Test and calibrate each sensor on its own</span></li>
+          <li class="next" aria-current="step"><i class="ring" aria-hidden="true"></i><b>Bench</b><span>Test and calibrate each sensor on its own</span></li>
           <li style="--i:1"><b>Modem</b><span>Test the LMT board for signal and power use</span></li>
           <li style="--i:2"><b>Bucket</b><span>Run all the sensors together in water</span></li>
           <li style="--i:3"><b>Power</b><span>Measure the current, then size the battery and panel</span></li>
           <li style="--i:4"><b>Circuit board</b><span>Order it once the modem is chosen</span></li>
-          <li style="--i:5"><b>Lake</b><span>Float the first complete buoy</span></li>
+          <li style="--i:5"><b>Lake</b><span>Float the first complete device</span></li>
         </ol>
       </section>
     </div>
@@ -971,10 +1001,10 @@
     <div class="ft-in">
       <div class="ft-top">
         <nav aria-label="Sections"><a href="#inside" data-act="inside">Inside</a><a href="#film" data-jump>On the water</a><a href="#sensors" data-jump>Sensors</a><a href="#versions" data-jump>Versions</a><a href="#status" data-jump>Where it stands</a></nav>
-        <button type="button" id="toTop">Back to the buoy <i class="ph ph-arrow-up" aria-hidden="true"></i></button>
+        <button type="button" id="toTop">Back to the top <i class="ph ph-arrow-up" aria-hidden="true"></i></button>
       </div>
-      <p class="ft-mark" aria-hidden="true"><span class="ft-pre">This is</span><span class="ft-word">AquaNet</span></p>
-      <div class="ft-meta"><p>Prototype in progress, 2026</p><p>A buoy that reads a lake.</p></div>
+      <p class="ft-mark" aria-hidden="true"><span class="ft-word">AquaNet</span></p>
+      <div class="ft-meta"><p class="ft-by">Built by Mihai Cataraga, student at UTM. <a href="https://mihaicataraga.me" target="_blank" rel="noopener">Contact me<i class="ph ph-arrow-up-right" aria-hidden="true"></i></a></p><p>A small device that reads a lake. Prototype in progress, 2026</p></div>
     </div>
   </footer>
   <div class="tint top" aria-hidden="true"></div><div class="tint" aria-hidden="true"></div>
@@ -1083,18 +1113,18 @@
     // phone badges carry the same numbers as the rows beside them.
     const PINS = {
       1: [
-        { at: [1760, 140], to: [0, -135], side: "n", t: "5 W · 6 V poly panel" },
-        { at: [2193, 40], to: [0, -36], side: "n", t: "4 × M3 stainless" },
+        { at: [1760, 140], to: [0, -135], side: "n", t: "5 W, 6 V panel" },
+        { at: [2193, 40], to: [0, -36], side: "n", t: "4 × M3 stainless screws" },
         { at: [1882, 223], to: [180, 0], side: "e", t: "2-pin waterproof plug" },
       ],
       2: [
-        { n: 1, at: [1716, 409], off: [0, -14], to: [0, -35], side: "n", t: '0.96" OLED · 128 × 64' },
-        { n: 2, at: [1886, 439], off: [0, 36], to: [0, 55], side: "s", t: "16 mm IP67 button" },
-        { n: 3, at: [1973, 443], off: [0, 30], to: [0, -126], side: "n", t: "Status LED · green / red" },
+        { n: 1, at: [1716, 409], off: [0, -14], to: [0, -35], side: "n", t: "Screen", sub: '0.96" OLED, 128 × 64' },
+        { n: 2, at: [1886, 439], off: [0, 36], to: [0, 55], side: "s", t: "Button", sub: "16 mm, IP67" },
+        { n: 3, at: [1973, 443], off: [0, 30], to: [0, -126], side: "n", t: "Status light", sub: "green or red" },
       ],
       4: [
-        { at: [1724, 2110], t: '<span class="keep">pH</span>', sub: "SEN0161-V2" },
-        { at: [1804, 2100], t: "Dissolved O₂", sub: "SEN0237-A" },
+        { at: [1724, 2110], t: "pH", sub: "SEN0161-V2" },
+        { at: [1804, 2100], t: "Oxygen", sub: "SEN0237-A, later" },
         { at: [1888, 2105], t: "Conductivity", sub: "DFR0300" },
         { at: [1976, 2010], t: "Turbidity", sub: "SEN0189" },
         { at: [2062, 1990], t: "Temperature", sub: "DS18B20" },
@@ -1707,7 +1737,7 @@
     function endIntro(now) {
       intro = null;
       document.body.classList.remove("intro", "playing"); document.body.classList.add("live");
-      lights.oled = lights.led = 1;          // the last frame is the buoy switched on
+      lights.oled = lights.led = 1;          // the last frame is the device switched on
       powered = true;
       heroKey = framesKey = "";
       landT = now;
@@ -2061,8 +2091,21 @@
       img.decode().then(go, go);   // never slide in an empty picture
     }), { rootMargin: "0px 0px -18% 0px" });
     document.querySelectorAll(".sx-row").forEach((tr) => probesIn.observe(tr));
-    const stepsIn = new IntersectionObserver(([e]) => { if (e.isIntersecting) { stepsIn.disconnect(); e.target.classList.add("in"); } }, { rootMargin: "0px 0px -20% 0px" });
-    stepsIn.observe(document.querySelector(".pl-steps"));
+    // the route to the lake draws with the scroll: from the list's top at 90% of the screen until its foot is at 55%
+    // (or the page's end, if that comes first); a step's node and words come in as the line reaches it
+    const steps = document.querySelector(".pl-steps"), stepLis = [...steps.children];
+    let stepsP = -1;
+    const drawSteps = () => {
+      const r = steps.getBoundingClientRect(), h = innerHeight, y0 = r.top + scrollY, end = document.documentElement.scrollHeight - h;
+      const a = y0 - 0.9 * h, b = Math.max(a + 160, Math.min(y0 + r.height - 0.55 * h, end - 24));
+      const p = reduce.matches ? stepLis.length : clamp01((scrollY - a) / (b - a)) * stepLis.length;
+      if (p === stepsP) return;
+      stepsP = p;
+      stepLis.forEach((li, i) => { li.style.setProperty("--f", clamp01(p - i).toFixed(3)); li.classList.toggle("on", p > i + 0.02); });
+    };
+    let stepsRaf = 0;
+    addEventListener("scroll", () => { if (!stepsRaf) stepsRaf = requestAnimationFrame(() => { stepsRaf = 0; drawSteps(); }); }, { passive: true });
+    addEventListener("resize", drawSteps); drawSteps();
     const ftIn = new IntersectionObserver(([e]) => { if (e.isIntersecting) { ftIn.disconnect(); e.target.classList.add("in"); } }, { rootMargin: "0px 0px -15% 0px" });
     ftIn.observe(document.querySelector(".ft"));
     document.querySelectorAll("[data-act=inside]").forEach((el) => el.addEventListener("click", (ev) => {
@@ -2153,7 +2196,7 @@
       if (pin) return { name: `${pin.t.replace(/<[^>]+>/g, "")} dot`, detail: `stop ${tour} ${tocItems[tour].textContent}` };
       if (el.tagName !== "CANVAS" || !stage.contains(el) || !lastPose) return null;
       const cam = camOf(lastPose), b = stage.getBoundingClientRect(), u = Math.round(((x - b.left - cam.X) / cam.W) * 3840), v = Math.round(((y - b.top - cam.Y) / cam.H) * 2160);
-      if (tour < 0) return { name: "buoy", detail: `landing picture at ${u}, ${v}` };
+      if (tour < 0) return { name: "AquaNet", detail: `landing picture at ${u}, ${v}` };
       const hit = PARTS_AT.find(([, x0, y0, x1, y1]) => u >= x0 && u <= x1 && v >= y0 && v <= y1);
       return { name: hit ? hit[0] : "background", detail: `stop ${tour} ${tocItems[tour].textContent}, picture at ${u}, ${v}` };
     };
