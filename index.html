@@ -40,6 +40,7 @@
       --black: #000000;       /* premium black: the landing, the loader, the nav bar */
       --lake: #062a25;        /* deep lake green: the tour and the footer */
       --ink: #111412;         /* text on cream (15.4:1) */
+      --mint: #8ee6c4;        /* V1's cyan, Mihai's one exception to the four colours: the word "magic" only */
       --bg: var(--black);
       --hero: var(--black);
       --fg: var(--cream);
@@ -95,13 +96,14 @@
     .mesh { opacity: 0; stroke: currentColor; stroke-width: 3.4; fill: currentColor; stroke-linecap: round; stroke-linejoin: round; }
     .mesh polygon { stroke: none; }
     .brand.morph svg { scale: 1.45; } .brand.morph .mesh { opacity: 1; } .brand.morph use { opacity: 0; }
-    /* the same glass and the same stretching chip as the stop menu; it rests on the part of the page you're in */
-    header nav { position: relative; display: flex; height: 44px; padding: 5px; border-radius: 999px; font-size: 14.5px; font-weight: 500; letter-spacing: -0.01em;
-      background: linear-gradient(180deg, rgba(238, 234, 224, 0.14), rgba(238, 234, 224, 0.04)); box-shadow: inset 0 0 0 1px rgba(238, 234, 224, 0.18), inset 0 1px 0 rgba(238, 234, 224, 0.1); }
-    header nav a { position: relative; display: flex; align-items: center; padding: 0 17px; border-radius: 999px; color: inherit; text-decoration: none; }
-    header nav .chip { position: absolute; top: 5px; bottom: 5px; left: var(--l, 5px); right: var(--r, 50%); border-radius: 999px; opacity: 0; background: rgba(238, 234, 224, 0.2); box-shadow: inset 0 0 0 1px rgba(238, 234, 224, 0.24), inset 0 1px 0 rgba(238, 234, 224, 0.14); transition: opacity 200ms ease-out, left 280ms var(--ease-out) 40ms, right 200ms var(--ease-out); }
-    header nav.back .chip { transition: opacity 200ms ease-out, left 200ms var(--ease-out), right 280ms var(--ease-out) 40ms; }
-    header nav.at .chip { opacity: 1; }
+    /* a classic bar (Mihai): plain links on the black, muted until pointed at; the part of the page you're in is
+       full cream with a thin underline */
+    header nav { display: flex; gap: clamp(20px, 2.6vw, 36px); font-size: 15px; font-weight: 500; letter-spacing: -0.01em; }
+    header nav a { position: relative; display: flex; align-items: center; height: 44px; color: color-mix(in srgb, var(--cream) 66%, var(--black)); text-decoration: none; transition: color 150ms ease; }
+    header nav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 9px; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform 240ms var(--ease-out); }
+    header nav a:is([aria-current], :focus-visible) { color: var(--cream); }
+    header nav a[aria-current]::after { transform: none; }
+    @media (hover: hover) and (pointer: fine) { header nav a:hover { color: var(--cream); } }
     #plan:focus { outline: none; }   /* focus lands here from the nav link; the section is not a control */
     body.on-plan .toc { opacity: 0; visibility: hidden; }
     body.on-plan :focus-visible { outline-color: var(--n-fg); }
@@ -239,6 +241,7 @@
     em { font-family: var(--serif); font-style: italic; font-weight: 400; text-transform: none; letter-spacing: -0.01em; color: var(--m-accent); }
     .hl em { font-size: 1.1em; line-height: 0; letter-spacing: -0.02em; }
     [data-theme="paper"] em { color: var(--m-accent); }
+    [data-theme="lake"] em { color: var(--mint); }
     .head .lead { opacity: 0; transition: opacity 200ms ease-out; }
     .slide.on:is(.head) .lead { opacity: 1; transition: opacity 400ms var(--ease-out) 150ms; }
 
@@ -281,8 +284,10 @@
     /* V3's pins (Mihai): a hollow ring that leaves the part visible, a hairline, a quiet lake-glass label */
     .dot { width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--m-ink), 0 0 0 2px color-mix(in srgb, var(--m-bg) 55%, transparent); }
     .dot.num { width: 22px; height: 22px; margin: -11px 0 0 -11px; display: grid; place-items: center; font: 500 11px/1 var(--mono); background: var(--m-tag); color: var(--m-tag-fg); box-shadow: 0 0 0 2px color-mix(in srgb, var(--m-bg) 80%, transparent); pointer-events: auto; cursor: default; }
-    .tag { padding: 7px 10px; border-radius: 8px; background: color-mix(in srgb, var(--m-bg) 88%, transparent); box-shadow: inset 0 0 0 1px var(--m-faint); color: var(--m-ink); white-space: nowrap; font: 500 13px/1.25 var(--font); letter-spacing: -0.005em; }
-    .tag small { display: block; margin-top: 2px; font: 400 11px/1.2 var(--mono); color: var(--m-muted); }
+    /* the label is V1's (Mihai): a cream chip in mono caps; V3's ring and leader stay */
+    .tag { padding: 6px 9px; border-radius: 7px; background: var(--m-tag); color: var(--m-tag-fg); white-space: nowrap; font: 500 11.5px/1.25 var(--mono); letter-spacing: 0.03em; text-transform: uppercase; }
+    .tag small { display: block; font-size: 10.5px; opacity: 0.7; }
+    .tag .keep { text-transform: none; }
     .tag.n { translate: -50% calc(-100% - 2px); transform-origin: 50% 100%; text-align: center; }
     .tag.s { translate: -50% 2px; transform-origin: 50% 0; text-align: center; }
     .tag.e { translate: 2px -50%; transform-origin: 0 50%; }
@@ -323,27 +328,11 @@
     .fine { font-size: 14px; line-height: 1.5; color: var(--n-muted); max-width: 62em; }
     #plan img.wait { background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--n-bg) 55%, transparent) 50%, transparent 70%) 0 0 / 300% 100% var(--n-dim); animation: sheen 1.7s ease-in-out infinite; }
 
-    /* film: the buoy on the lake, a day in four scenes; the scene playing fills its rule */
-    .film { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: clamp(32px, 6vw, 96px); align-items: center; }
-    .film-rig { padding: 10px; border: 1px solid var(--n-line); border-radius: 26px; background: color-mix(in srgb, var(--n-fg) 3%, var(--n-bg)); box-shadow: 0 30px 60px -40px color-mix(in srgb, var(--n-fg) 35%, transparent); }
-    .film-meta { display: flex; justify-content: space-between; align-items: center; padding: 2px 8px 10px; font: 500 12px/1.25 var(--mono); letter-spacing: 0.02em; color: var(--n-muted); }
-    .film-meta .live::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; background: currentColor; vertical-align: 1px; opacity: 0.45; transition: opacity 300ms var(--ease-out); }
-    .film-rig.playing .live { color: var(--n-fg); }
-    .film-meta .clock { color: var(--n-fg); font-variant-numeric: tabular-nums; }
-    .film-frame { aspect-ratio: 16 / 9; border-radius: 17px; overflow: hidden; background: var(--n-dim); }
+    /* film: the headline, then the buoy on the lake as large as one screen allows, centred */
+    .film { display: grid; justify-items: center; row-gap: clamp(32px, 5vh, 56px); text-align: center; }
+    .film .ttl { margin: 0; }
+    .film-frame { width: min(100%, (100svh - 280px) * 16 / 9); min-width: min(100%, 640px); aspect-ratio: 16 / 9; border-radius: 24px; overflow: hidden; background: var(--n-dim); box-shadow: 0 40px 80px -48px color-mix(in srgb, var(--n-fg) 45%, transparent); }
     .film-frame video { display: block; width: 100%; height: 100%; object-fit: cover; }
-    .film-steps { list-style: none; }
-    .film-steps li { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: baseline; column-gap: 12px; padding: 14px 0 15px; border-top: 1px solid var(--n-line); color: var(--n-muted); transition: color 250ms var(--ease-out); }
-    .film-steps li:last-child { border-bottom: 1px solid var(--n-line); }
-    .film-steps li::before { content: ""; position: absolute; top: -1px; left: 0; right: 0; height: 2px; background: var(--n-fg); transform-origin: left; transform: scaleX(var(--p, 0)); }
-    .film-steps li.on { color: var(--n-fg); }
-    .film-steps b { font-size: clamp(20px, 1.7vw, 24px); font-weight: 600; letter-spacing: -0.025em; line-height: 1.1; }
-    .film-steps time { font: 500 12px/1 var(--mono); font-variant-numeric: tabular-nums; }
-    .film-steps span { grid-column: 1 / -1; margin-top: 4px; font-size: 15px; line-height: 1.4; }
-    .film-steps .rd { display: block; margin-top: 4px; font-size: 13px; }
-    @media (prefers-reduced-motion: no-preference) {
-      @keyframes live { 50% { opacity: 1; } }
-    }
 
     /* sensors: one ruled row per probe; the probe slides in from the edge of the screen */
     .sx-list { list-style: none; border-bottom: 1px solid var(--n-line); }
@@ -353,19 +342,10 @@
       .js .sx-row img { transition: transform 900ms var(--ease) var(--d, 0s); }
       .js .sx-row:not(.in) img { transform: translateX(-100%); }
     }
+    .sx-txt { grid-column: 2 / 4; }
     .sx-name { font-size: clamp(24px, 2.2vw, 32px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; }
-    .sx-what { margin-top: 6px; font-size: 16px; line-height: 1.45; }
-    .sx-why { margin-top: 4px; font-size: 15px; line-height: 1.45; color: var(--n-muted); text-wrap: pretty; }
-    .sx-spec { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 20px; }
-    .sx-spec dt { font-size: 13px; line-height: 1.3; color: var(--n-muted); }
-    .sx-spec dd { margin-top: 4px; font-size: 15px; line-height: 1.35; }
-    .sx-spec dd.rd { font-size: 17px; }
-    .sx-cost { display: grid; gap: 12px; justify-items: end; text-align: right; }
-    .sx-cost p { display: grid; justify-items: end; }
-    .sx-cost .st { font-size: 13px; color: var(--n-muted); }
-    .sx-cost b { font-size: clamp(24px, 2.2vw, 32px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.15; font-variant-numeric: tabular-nums; }
-    .sx-cost code { color: var(--n-muted); }
-    .sx-cost .later b { font-size: clamp(19px, 1.6vw, 22px); }
+    .sx-what { margin-top: 8px; max-width: 34em; font-size: 16px; line-height: 1.5; color: var(--n-muted); text-wrap: pretty; }
+    .sx-cost { text-align: right; font-size: clamp(24px, 2.2vw, 32px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.15; font-variant-numeric: tabular-nums; }
     .sx-total { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 4fr) minmax(0, 4.4fr) minmax(0, 2.6fr); gap: 16px clamp(20px, 3vw, 48px); align-items: baseline; padding: 22px 0 0; }
     .sx-total > p { font-size: 15px; color: var(--n-muted); }
     .sx-total > p:first-child { font-size: 17px; font-weight: 600; color: var(--n-fg); }
@@ -384,55 +364,67 @@
     .vs-card dl div { display: grid; grid-template-columns: 7em 1fr; gap: 12px; padding: 12px 0; border-top: 1px solid var(--n-line); font-size: 16px; line-height: 1.4; }
     .vs-card dt { color: var(--n-muted); }
 
-    /* where it stands: now, then six steps to the lake */
-    .pl-state { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 clamp(20px, 3vw, 48px); margin-bottom: 56px; }
-    .pl-state div { padding: 14px 0; border-top: 1px solid var(--n-line); font-size: 16px; line-height: 1.4; }
-    .pl-state dt { font-size: 13px; color: var(--n-muted); margin-bottom: 4px; }
-    .pl-steps { list-style: none; display: grid; grid-template-columns: repeat(6, 1fr); gap: 0 20px; counter-reset: s; }
-    .pl-steps li { counter-increment: s; position: relative; padding-top: 24px; border-top: 1px solid var(--n-line); }
-    .pl-steps li::before { content: counter(s); position: absolute; top: -13px; left: 0; width: 25px; height: 25px; display: grid; place-items: center; border-radius: 50%; font: 600 12px/1 var(--font); font-variant-numeric: tabular-nums; background: var(--n-bg); box-shadow: inset 0 0 0 1px var(--n-fg); }
+    /* where it stands: six steps to the lake. On arrival the line draws step to step, each node and its words
+       come in as the line reaches them, then the current step (Bench) fills and breathes out three times. */
+    .pl-steps { list-style: none; display: grid; grid-template-columns: repeat(6, 1fr); gap: 0 20px; counter-reset: s; --step: 200ms; }
+    .pl-steps li { counter-increment: s; position: relative; padding-top: 24px; }
+    .pl-steps li::after { content: ""; position: absolute; top: -1px; left: 0; right: 0; height: 1px; background: color-mix(in srgb, var(--n-fg) 28%, transparent); transform-origin: left; }
+    .pl-steps li::before { content: counter(s); position: absolute; z-index: 1; top: -13px; left: 0; width: 25px; height: 25px; display: grid; place-items: center; border-radius: 50%; font: 600 12px/1 var(--font); font-variant-numeric: tabular-nums; background: var(--n-bg); box-shadow: inset 0 0 0 1px var(--n-fg); }
     .pl-steps li.next::before { background: var(--n-fg); color: var(--n-bg); }
     .pl-steps b { display: block; font-weight: 600; font-size: 17px; line-height: 1.3; }
     .pl-steps span { display: block; margin-top: 4px; font-size: 15px; line-height: 1.45; color: var(--n-muted); }
+    @keyframes now-ring { from { box-shadow: inset 0 0 0 1px var(--n-fg), 0 0 0 0 color-mix(in srgb, var(--n-fg) 28%, transparent); } to { box-shadow: inset 0 0 0 1px var(--n-fg), 0 0 0 12px color-mix(in srgb, var(--n-fg) 0%, transparent); } }
+    @media (prefers-reduced-motion: no-preference) {
+      .js .pl-steps li::after { transition: transform 420ms var(--ease-out) calc(var(--i, 0) * var(--step)); }
+      .js .pl-steps li::before { transition: opacity 260ms var(--ease-out) calc(var(--i, 0) * var(--step)), transform 260ms var(--ease-out) calc(var(--i, 0) * var(--step)); }
+      .js .pl-steps :is(b, span) { transition: opacity 360ms var(--ease-out) calc(var(--i, 0) * var(--step) + 60ms), transform 360ms var(--ease-out) calc(var(--i, 0) * var(--step) + 60ms); }
+      .js .pl-steps:not(.in) li::after { transform: scaleX(0); }
+      .js .pl-steps:not(.in) li::before { opacity: 0; transform: scale(0.85); }
+      .js .pl-steps:not(.in) :is(b, span) { opacity: 0; transform: translateY(8px); }
+      /* the current step waits for the whole line, then fills: "this is where it is" */
+      .js .pl-steps li.next::before { transition-property: opacity, transform, background-color, color; transition-duration: 260ms, 260ms, 300ms, 300ms; transition-delay: 0ms, 0ms, calc(6 * var(--step) + 200ms), calc(6 * var(--step) + 200ms); }
+      .js .pl-steps:not(.in) li.next::before { background: var(--n-bg); color: var(--n-fg); }
+      .js .pl-steps.in li.next::before { animation: now-ring 1600ms var(--ease-out) calc(6 * var(--step) + 400ms) 3; }
+    }
     @media (max-width: 1100px) { .pl-steps { grid-template-columns: repeat(3, 1fr); row-gap: 40px; } }
 
-    /* the end: back in the lake's colour, the way the tour looked */
-    .ft { position: relative; background: var(--m-bg); color: var(--m-ink); padding: clamp(72px, 12vh, 120px) var(--gut) max(40px, env(safe-area-inset-bottom)); }
-    .ft-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 32px; }
-    .ft-line { font-size: clamp(40px, min(5vw, 9vh), 76px); font-weight: 600; letter-spacing: -0.045em; line-height: 0.96; max-width: 10em; }
-    .ft .go { color: var(--m-ink); }
-    .ft-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px 32px; margin-top: clamp(64px, 10vh, 112px); padding-top: 24px; border-top: 1px solid var(--m-faint); font-size: 15px; }
-    .ft-bar nav { display: flex; flex-wrap: wrap; gap: 4px 24px; }
-    .ft-bar nav a { color: var(--m-muted); text-decoration: none; padding: 10px 0; transition: color 150ms ease; }
-    @media (hover: hover) and (pointer: fine) { .ft-bar nav a:hover { color: var(--m-ink); } }
-    .ft-bar p { color: var(--m-muted); }
-    .ft .brand { color: var(--m-ink); }
+    /* the end, after APA's footer: a lake band in the tour's colour; links and the way back on top, the lockup's
+       word edge to edge, then a hairline and two quiet lines */
+    .ft { background: var(--m-bg); color: var(--m-ink); }
+    .ft-in { container-type: inline-size; padding: clamp(32px, 5vh, 48px) var(--gut) max(clamp(32px, 5vh, 48px), env(safe-area-inset-bottom)); }
+    .ft-top, .ft-top nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px clamp(20px, 3vw, 40px); }
+    .ft-top { justify-content: space-between; font-size: 18px; }
+    .ft :is(a, button) { display: inline-flex; align-items: center; gap: 8px; padding: 12px 0; border: 0; background: none; cursor: pointer; color: inherit; font: inherit; text-decoration: underline transparent; text-underline-offset: 5px; text-decoration-thickness: 1px; transition: text-decoration-color 150ms ease; }
+    @media (hover: hover) and (pointer: fine) { .ft :is(a, button):hover { text-decoration-color: currentColor; } }
+    .ft-mark { margin: clamp(48px, 8vh, 96px) 0 clamp(40px, 6vh, 72px); font: 800 12cqi/0.8 "Syne", sans-serif; letter-spacing: -0.035em; text-align: center; text-transform: uppercase; white-space: nowrap; }
+    .ft-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding-top: 20px; border-top: 1px solid var(--m-faint); font-size: 16px; color: var(--m-muted); }
     .ft :focus-visible { outline-color: var(--m-accent); }
 
     @media (max-width: 1000px) {
       .sec-head { grid-template-columns: minmax(0, 1fr); }
-      .film { grid-template-columns: minmax(0, 1fr); row-gap: 32px; }
-      .film-side { display: contents; }   /* title, then the film, then the day */
-      .film-side > :not(.film-steps) { order: -1; }
-      .film-side .lead { margin: -16px 0 0; }
-      .sx-row, .sx-total { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      .sx-row { grid-template-columns: minmax(0, 1fr) auto; }
+      .sx-total { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
       .sx-row img { grid-column: 1 / -1; width: min(100% + var(--gut), 560px); }
-      .sx-spec { grid-column: 1 / -1; order: 3; }
+      .sx-txt { grid-column: auto; }
+      .sx-row .sx-cost { align-self: start; }
       .sx-total > p:first-child { grid-column: 1 / -1; }
       .sx-total > p:last-child { text-align: left; }
     }
     @media (max-width: 720px) {
+      .film-frame { width: calc(100% + 2 * var(--gut)); max-width: none; min-width: 0; margin-inline: calc(-1 * var(--gut)); border-radius: 0; box-shadow: none; }
       .sx-row { grid-template-columns: minmax(0, 1fr) auto; padding: 24px 0; row-gap: 14px; }
       .sx-row img { width: calc(100% + 20px); margin-left: -20px; }
-      .sx-spec { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sx-txt { display: contents; }   /* phones: name and price share a line, the description runs full width under them */
+      .sx-what { grid-column: 1 / -1; grid-row: 3; margin-top: -6px; }
+      .sx-name { grid-area: 2 / 1; }
+      .sx-row .sx-cost { grid-area: 2 / 2; align-self: baseline; }
       .sx-total { grid-template-columns: minmax(0, 1fr); }
       .vs-grid { grid-template-columns: minmax(0, 1fr); gap: 56px; }
-      .pl-state { grid-template-columns: minmax(0, 1fr); }
-      .pl-state > * + * { margin-top: 16px; }
       .pl-steps { grid-template-columns: repeat(2, 1fr); }
       .vs-card dl div { grid-template-columns: 6em 1fr; font-size: 15px; }
-      .ft { padding: 72px 20px max(32px, env(safe-area-inset-bottom)); }
-      .ft-bar { flex-direction: column; align-items: flex-start; }
+      .ft-top { font-size: 16px; }
+      .ft-top nav { column-gap: 20px; }
+      .ft-meta { font-size: 14px; }
     }
 
     @media (max-width: 720px), (orientation: portrait) {
@@ -513,7 +505,7 @@
       .slide > *, .slide.on > *, .facts > *, .slide.on .facts > *, .facts li::before, .slide.on .facts li::before, .line > span, .slide.on .line > span { transform: none !important; transition: none !important; }
       :is(.dot, .tag) { --s: 1 !important; }
       .toc, .toc.on, .toc .chip { transition: none !important; }
-      header nav .chip { transition: none !important; }
+      header nav a::after { transition: none !important; }
       .toc .chip::after { animation: none !important; }
       .brand svg { transition: none; }
     }
@@ -684,7 +676,6 @@
       <span>AquaNet</span>
     </a>
     <nav aria-label="Page">
-      <span class="chip" aria-hidden="true"></span>
       <a href="#inside" data-act="inside">Inside</a>
       <a href="#film" data-jump class="lg-nav">On the water</a>
       <a href="#sensors" data-jump>Sensors</a>
@@ -802,7 +793,7 @@
             <h3 class="ttl" style="--i:1">Runs on solar power</h3>
             <p class="lead" style="--i:2"><b>It needs no cable to the shore.</b> A 5 W panel on top will charge two batteries inside the buoy.</p>
             <ol class="legend" style="--i:3">
-              <li><i class="n">1</i>5 W, 6 V poly panel</li>
+              <li><i class="n">1</i>5 W · 6 V poly panel</li>
               <li><i class="n">2</i>4 × M3 stainless</li>
               <li><i class="n">3</i>2-pin waterproof plug</li>
             </ol>
@@ -852,43 +843,17 @@
 
     <div class="after" id="plan" tabindex="-1">
       <section class="film" id="film" tabindex="-1" aria-labelledby="filmT">
-        <div class="film-rig">
-          <div class="film-meta" aria-hidden="true"><span class="live">AQN-01</span><span class="clock" id="filmClock">06:42</span></div>
-          <div class="film-frame">
-            <video id="filmVid" muted loop playsinline preload="none" poster="assets/film/lake_poster.jpg" width="2560" height="1440" aria-label="The AquaNet buoy on a lake at dawn, in sun, in rain and at night. Its screen wakes, charges, measures and sends, then sleeps."></video>
-          </div>
-        </div>
-        <div class="film-side">
-          <h2 class="ttl" id="filmT">On the water</h2>
-          <p class="lead"><b>One day on a lake,</b> from first light to night.</p>
-          <ol class="film-steps" aria-hidden="true" style="margin-top: 32px">
-            <li><b>Dawn</b><time>06:42</time><span>Wakes up</span></li>
-            <li><b>Day</b><time>12:10</time><span>Charges from the sun</span></li>
-            <li><b>Rain</b><time>14:05</time><span>Measures and sends<span class="rd">pH 7.21 · O₂ 8.4 · EC 412 · 14.2 °C</span></span></li>
-            <li><b>Night</b><time>22:30</time><span>Sleeps</span></li>
-          </ol>
+        <h2 class="ttl" id="filmT">On the water</h2>
+        <div class="film-frame">
+          <video id="filmVid" muted loop playsinline preload="none" poster="assets/film/lake_poster.jpg" width="2560" height="1440" aria-label="The AquaNet buoy on a lake at dawn, in sun, in rain and at night. Its screen wakes, charges, measures and sends, then sleeps."></video>
         </div>
       </section>
       <script>
-        // Film: picks a size for the screen, loads near view, plays only while seen; the steps follow the scenes.
+        // Film: picks a size for the screen, loads near view, plays only while seen.
         (() => {
-          const v = document.getElementById("filmVid"), steps = [...document.querySelectorAll(".film-steps li")], clock = document.getElementById("filmClock");
-          const cut = [0, 4.5, 6.833, 10.208, 14.208];   // scene changes = middles of the cross-fades
-          const times = steps.map((li) => li.querySelector("time").textContent);   // the clock shows the scene's own time, never a near miss
+          const v = document.getElementById("filmVid");
           const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
           if (still) v.controls = true;
-          const paint = () => {
-            const t = v.currentTime;
-            steps.forEach((li, i) => {
-              const p = Math.min(1, Math.max(0, (t - cut[i]) / (cut[i + 1] - cut[i])));
-              li.style.setProperty("--p", p.toFixed(3));
-              li.classList.toggle("on", t >= cut[i] && t < cut[i + 1]);
-              if (t >= cut[i] && t < cut[i + 1]) clock.textContent = times[i];
-            });
-            v.closest(".film-rig").classList.toggle("playing", !v.paused);
-            if (!v.paused) requestAnimationFrame(paint);
-          };
-          v.addEventListener("play", paint); v.addEventListener("seeked", paint); v.addEventListener("pause", paint);
           new IntersectionObserver(([e]) => {
             // the size the screen needs: the frame's width in device pixels
             if (e.isIntersecting && !v.src) { v.src = `assets/film/lake_${v.clientWidth * devicePixelRatio > 1300 ? 1440 : 720}.mp4`; v.preload = "auto"; }
@@ -906,33 +871,28 @@
         <ol class="sx-list">
           <li class="sx-row">
             <img src="assets/plan/ph.webp?v=3" width="810" height="204" alt="" loading="lazy" decoding="async">
-            <div><h3 class="sx-name">pH</h3><p class="sx-what">How acidic or alkaline the water is.</p><p class="sx-why">Runoff and algae push it up or down. Fish need it to stay in a narrow band.</p></div>
-            <dl class="sx-spec"><div><dt>Range</dt><dd>0 to 14 pH</dd></div><div><dt>Accuracy</dt><dd>±0.1 pH at 25 °C</dd></div><div><dt>On the screen</dt><dd class="rd">7.21</dd></div></dl>
-            <div class="sx-cost"><p><span class="st">First prototype</span><b>$39.50</b><code>SEN0161-V2</code></p><p class="later"><span class="st">Later, industrial</span><b>$64.90</b><code>SEN0169-V2</code></p></div>
+            <div class="sx-txt"><h3 class="sx-name">pH</h3><p class="sx-what">How acidic or alkaline the water is. Runoff and algae push it up or down, and fish need it to stay in a narrow band.</p></div>
+            <p class="sx-cost">$39.50</p>
           </li>
           <li class="sx-row">
             <img src="assets/plan/do.webp?v=3" width="810" height="204" alt="" loading="lazy" decoding="async">
-            <div><h3 class="sx-name">Dissolved oxygen</h3><p class="sx-what">How much oxygen is in the water.</p><p class="sx-why">Fish and plants need it. It drops when the water is warm or polluted.</p></div>
-            <dl class="sx-spec"><div><dt>Range</dt><dd>0 to 20 mg/L</dd></div><div><dt>Response</dt><dd>98% within 90 s</dd></div><div><dt>On the screen</dt><dd class="rd">8.4 mg/L</dd></div></dl>
-            <div class="sx-cost"><p><span class="st">Added later</span><b>$169.00</b><code>SEN0237-A</code></p></div>
+            <div class="sx-txt"><h3 class="sx-name">Dissolved oxygen</h3><p class="sx-what">How much oxygen is in the water. Fish and plants need it, and it drops when the water is warm or polluted.</p></div>
+            <p class="sx-cost">$169.00</p>
           </li>
           <li class="sx-row">
             <img src="assets/plan/ec.webp?v=3" width="810" height="204" alt="" loading="lazy" decoding="async">
-            <div><h3 class="sx-name">Conductivity</h3><p class="sx-what">How much is dissolved in the water.</p><p class="sx-why">Salt and fertilizer raise it. A sudden jump means something got into the lake.</p></div>
-            <dl class="sx-spec"><div><dt>Range</dt><dd>0 to 20 mS/cm</dd></div><div><dt>Accuracy</dt><dd>±5% of full scale</dd></div><div><dt>On the screen</dt><dd class="rd">412 µS/cm</dd></div></dl>
-            <div class="sx-cost"><p><span class="st">First prototype</span><b>$69.90</b><code>DFR0300</code></p></div>
+            <div class="sx-txt"><h3 class="sx-name">Conductivity</h3><p class="sx-what">How much is dissolved in the water. Salt and fertilizer raise it, so a sudden jump means something got into the lake.</p></div>
+            <p class="sx-cost">$69.90</p>
           </li>
           <li class="sx-row">
             <img src="assets/plan/turb.webp?v=3" width="810" height="204" alt="" loading="lazy" decoding="async">
-            <div><h3 class="sx-name">Turbidity</h3><p class="sx-what">How cloudy the water is.</p><p class="sx-why">Light shines across a gap: mud, algae and runoff let less of it through.</p></div>
-            <dl class="sx-spec"><div><dt>Output</dt><dd>Analog or on/off</dd></div><div><dt>Response</dt><dd>Under 500 ms</dd></div><div><dt>Supply</dt><dd>5 V</dd></div></dl>
-            <div class="sx-cost"><p><span class="st">First prototype</span><b>$9.90</b><code>SEN0189</code></p></div>
+            <div class="sx-txt"><h3 class="sx-name">Turbidity</h3><p class="sx-what">How cloudy the water is. Light shines across a gap, and mud, algae and runoff let less of it through.</p></div>
+            <p class="sx-cost">$9.90</p>
           </li>
           <li class="sx-row">
             <img src="assets/plan/temp.webp?v=3" width="810" height="204" alt="" loading="lazy" decoding="async">
-            <div><h3 class="sx-name">Temperature</h3><p class="sx-what">How warm the water is.</p><p class="sx-why">The other readings change with it, so it is used to correct them.</p></div>
-            <dl class="sx-spec"><div><dt>Range</dt><dd>−55 to +125 °C</dd></div><div><dt>Accuracy</dt><dd>±0.5 °C from −10 to +85 °C</dd></div><div><dt>On the screen</dt><dd class="rd">14.2 °C</dd></div></dl>
-            <div class="sx-cost"><p><span class="st">First prototype</span><b>$7.50</b><code>DS18B20 kit</code></p></div>
+            <div class="sx-txt"><h3 class="sx-name">Temperature</h3><p class="sx-what">How warm the water is. The other readings change with it, so it is used to correct them.</p></div>
+            <p class="sx-cost">$7.50</p>
           </li>
         </ol>
         <div class="sx-total">
@@ -970,31 +930,25 @@
           <h2 class="ttl" id="stT">From the bench to the lake</h2>
           <p class="lead"><b>A low-cost buoy that stays on a lake and reports on the water.</b> The first version proves it can measure, store and send.</p>
         </div>
-        <dl class="pl-state">
-          <div><dt>Done</dt><dd>3D design and circuit schematic</dd></div>
-          <div><dt>Next</dt><dd>Bench tests, one sensor at a time</dd></div>
-          <div><dt>Not yet</dt><dd>Water test, circuit board order, lake</dd></div>
-        </dl>
         <ol class="pl-steps">
-          <li class="next"><b>Bench</b><span>Test and calibrate each sensor on its own</span></li>
-          <li><b>Modem</b><span>Test the LMT board for signal and power use</span></li>
-          <li><b>Bucket</b><span>Run all the sensors together in water</span></li>
-          <li><b>Power</b><span>Measure the current, then size the battery and panel</span></li>
-          <li><b>Circuit board</b><span>Order it once the modem is chosen</span></li>
-          <li><b>Lake</b><span>Float the first complete buoy</span></li>
+          <li class="next" aria-current="step"><b>Bench</b><span>Test and calibrate each sensor on its own</span></li>
+          <li style="--i:1"><b>Modem</b><span>Test the LMT board for signal and power use</span></li>
+          <li style="--i:2"><b>Bucket</b><span>Run all the sensors together in water</span></li>
+          <li style="--i:3"><b>Power</b><span>Measure the current, then size the battery and panel</span></li>
+          <li style="--i:4"><b>Circuit board</b><span>Order it once the modem is chosen</span></li>
+          <li style="--i:5"><b>Lake</b><span>Float the first complete buoy</span></li>
         </ol>
       </section>
     </div>
   </main>
   <footer class="ft">
-    <div class="ft-top">
-      <p class="ft-line">This is AquaNet. A buoy that reads a lake.</p>
-      <button class="btn go" type="button" id="toTop"><span class="lbl">Back to the buoy</span><span class="chip" aria-hidden="true"><i class="ph ph-arrow-up"></i></span></button>
-    </div>
-    <div class="ft-bar">
-      <a class="brand" href="./" aria-label="AquaNet home"><svg viewBox="17.2 17.6 107.3 101.9" aria-hidden="true" width="22" height="22"><use href="assets/hero/glyph.svg#g"></use></svg><span>AquaNet</span></a>
-      <nav aria-label="Sections"><a href="#inside" data-act="inside">Inside</a><a href="#film" data-jump>On the water</a><a href="#sensors" data-jump>Sensors</a><a href="#versions" data-jump>Versions</a><a href="#status" data-jump>Where it stands</a></nav>
-      <p>Prototype in progress, 2026</p>
+    <div class="ft-in">
+      <div class="ft-top">
+        <nav aria-label="Sections"><a href="#inside" data-act="inside">Inside</a><a href="#film" data-jump>On the water</a><a href="#sensors" data-jump>Sensors</a><a href="#versions" data-jump>Versions</a><a href="#status" data-jump>Where it stands</a></nav>
+        <button type="button" id="toTop">Back to the buoy <i class="ph ph-arrow-up" aria-hidden="true"></i></button>
+      </div>
+      <p class="ft-mark" aria-hidden="true">AquaNet</p>
+      <div class="ft-meta"><p>Prototype in progress, 2026</p><p>A buoy that reads a lake.</p></div>
     </div>
   </footer>
   <div class="tint top" aria-hidden="true"></div><div class="tint" aria-hidden="true"></div>
@@ -1056,7 +1010,7 @@
     const skel = $("#skel");
     const copy = $("#copy"), slides = [...document.querySelectorAll(".slide")];
     const toc = $("#toc"), tocItems = [...toc.querySelectorAll("button")], tocChip = toc.querySelector(".chip");
-    let topChip = () => {};   // moves the top menu's chip; set with the menu below
+    let topChip = () => {};   // marks the top menu's current link; set with the menu below
     const pinLayer = $("#pins"), leaders = $("#leaders");
 
     let tilesLive = false;   // the colour change paints the grid's own squares (drawTiles), once laid out
@@ -1103,18 +1057,18 @@
     // phone badges carry the same numbers as the rows beside them.
     const PINS = {
       1: [
-        { at: [1760, 140], to: [0, -135], side: "n", t: "5 W, 6 V poly panel" },
+        { at: [1760, 140], to: [0, -135], side: "n", t: "5 W · 6 V poly panel" },
         { at: [2193, 40], to: [0, -36], side: "n", t: "4 × M3 stainless" },
         { at: [1882, 223], to: [180, 0], side: "e", t: "2-pin waterproof plug" },
       ],
       2: [
-        { n: 1, at: [1716, 409], off: [0, -14], to: [0, -35], side: "n", t: 'Screen', sub: '0.96" OLED' },
-        { n: 2, at: [1886, 439], off: [0, 36], to: [0, 55], side: "s", t: "Button", sub: "16 mm IP67" },
-        { n: 3, at: [1973, 443], off: [0, 30], to: [0, -126], side: "n", t: "Status light", sub: "green / red" },
+        { n: 1, at: [1716, 409], off: [0, -14], to: [0, -35], side: "n", t: '0.96" OLED · 128 × 64' },
+        { n: 2, at: [1886, 439], off: [0, 36], to: [0, 55], side: "s", t: "16 mm IP67 button" },
+        { n: 3, at: [1973, 443], off: [0, 30], to: [0, -126], side: "n", t: "Status LED · green / red" },
       ],
       4: [
-        { at: [1724, 2110], t: "pH", sub: "SEN0161-V2" },
-        { at: [1804, 2100], t: "Oxygen", sub: "SEN0237-A" },
+        { at: [1724, 2110], t: '<span class="keep">pH</span>', sub: "SEN0161-V2" },
+        { at: [1804, 2100], t: "Dissolved O₂", sub: "SEN0237-A" },
         { at: [1888, 2105], t: "Conductivity", sub: "DFR0300" },
         { at: [1976, 2010], t: "Turbidity", sub: "SEN0189" },
         { at: [2062, 1990], t: "Temperature", sub: "DS18B20" },
@@ -2081,6 +2035,8 @@
       img.decode().then(go, go);   // never slide in an empty picture
     }), { rootMargin: "0px 0px -18% 0px" });
     document.querySelectorAll(".sx-row").forEach((tr) => probesIn.observe(tr));
+    const stepsIn = new IntersectionObserver(([e]) => { if (e.isIntersecting) { stepsIn.disconnect(); e.target.classList.add("in"); } }, { rootMargin: "0px 0px -20% 0px" });
+    stepsIn.observe(document.querySelector(".pl-steps"));
     document.querySelectorAll("[data-act=inside]").forEach((el) => el.addEventListener("click", (ev) => {
       ev.preventDefault();
       if (pastTour() || window.scrollY > section.offsetTop + section.offsetHeight) { anim = null; queued = 0; wasPast = false; lastP = ANCH[1]; scrollToP(ANCH[1]); syncTo(ANCH[1]); return; }
@@ -2128,28 +2084,14 @@
     brand.addEventListener("focus", () => brand.matches(":focus-visible") && morph(1));
     brand.addEventListener("blur", () => morph(0));
 
-    // the top menu: the stop menu's chip, sliding to the link you point at
-    const topNav = $("header nav"), topLinks = [...topNav.querySelectorAll("a")];
-    let topAt = -1;
+    // the top menu: the link for the part of the page you're in is marked current
+    const topLinks = [...document.querySelectorAll("header nav a")];
     // which link is "here": the section under the header on the pale band, else Inside on the tour
     const here = () => {
       if (document.body.classList.contains("on-plan")) { let k = -1; topLinks.forEach((a, n) => { const el = a.hash && document.querySelector(a.hash); if (n && el && el.getBoundingClientRect().top < vh * 0.5) k = n; }); return k; }
       return document.body.classList.contains("flooded") ? 0 : -1;
     };
-    topChip = (i = here()) => {
-      const a = topLinks[i], chip = topNav.querySelector(".chip"), was = topNav.classList.contains("at");
-      topNav.classList.toggle("at", !!a?.offsetWidth);
-      if (a?.offsetWidth) {
-        if (!was) chip.style.transition = "opacity 250ms ease-out";   // fades in where it belongs, then slides
-        topNav.classList.toggle("back", i < topAt);
-        topNav.style.setProperty("--l", `${a.offsetLeft}px`); topNav.style.setProperty("--r", `${topNav.clientWidth - a.offsetLeft - a.offsetWidth}px`);
-        chip.offsetWidth;
-        chip.style.transition = "";
-      }
-      topAt = i;
-    };
-    topLinks.forEach((a, i) => { a.addEventListener("pointerenter", () => topChip(i)); a.addEventListener("focus", () => topChip(i)); a.addEventListener("blur", () => topChip()); });
-    topNav.addEventListener("pointerleave", () => topChip());
+    topChip = () => { const k = here(); topLinks.forEach((a, n) => n === k ? a.setAttribute("aria-current", "location") : a.removeAttribute("aria-current")); };
 
     // links to the sections after the tour: a plain jump, no scrubbing through the tour
     document.querySelectorAll("a[data-jump]").forEach((a) => a.addEventListener("click", (ev) => {
