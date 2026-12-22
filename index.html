@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AquaNet</title>
   <meta name="description" content="AquaNet is a solar-powered buoy designed to measure water quality. See every part in 3D, the plan and the cost.">
-  <meta name="theme-color" content="#050e0d">
+  <meta name="theme-color" content="#000000">
   <link rel="icon" href="assets/meta/icon.svg?v=2" type="image/svg+xml">
   <link rel="icon" href="assets/meta/icon-32.png?v=2" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="assets/meta/apple-touch-icon.png?v=2">
@@ -34,11 +34,16 @@
   <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
   <style>
     :root {
-      --bg: #050e0d;          /* the hero: night water, not pure black */
-      --hero: #050e0d;
-      --fg: #e9edec;
-      --muted: #8d9694;
-      --accent: #14b8a6;
+      /* AquaNet's four colours (V2, Mihai): every surface is one of these, a tint of one, or its ink */
+      --orange: #e8692e;      /* the buoy, sampled from the render: an accent only ("magic"), never a surface */
+      --cream: #eeeae0;       /* cream white: the light sections, and the ink on black and lake */
+      --black: #000000;       /* premium black: the landing, the loader, the nav bar */
+      --lake: #062a25;        /* deep lake green: the tour and the footer */
+      --ink: #111412;         /* text on cream (15.4:1) */
+      --bg: var(--black);
+      --hero: var(--black);
+      --fg: var(--cream);
+      --accent: var(--orange);
       --font: "Schibsted Grotesk", system-ui, sans-serif;
       --mono: "JetBrains Mono", ui-monospace, monospace;
       --serif: "Instrument Serif", Georgia, serif;
@@ -59,10 +64,10 @@
       --n-bg: #0a1033; --n-fg: #f4f6ff; --n-muted: rgba(244, 246, 255, 0.62);
     }
     [data-theme="lake"] {
-      --m-bg: #062a25; --m-glow: #0f4a40; --m-ink: #ede8da; --m-muted: rgba(237, 232, 218, 0.7);
-      --m-faint: rgba(237, 232, 218, 0.16); --m-accent: #8ee6c4; --m-tag: #ede8da; --m-tag-fg: #062a25;
-      /* V2: the light sections are pale lake water, not paper cream; ink is the lake's deepest green */
-      --n-bg: #e4ece7; --n-fg: #0b1f1b; --n-muted: #4a5d57; --n-accent: #0b5345;
+      --m-bg: var(--lake); --m-glow: #0f4a40; --m-ink: var(--cream); --m-muted: color-mix(in srgb, var(--cream) 70%, var(--lake));
+      --m-faint: color-mix(in srgb, var(--cream) 16%, transparent); --m-accent: var(--orange); --m-tag: var(--cream); --m-tag-fg: var(--lake);
+      /* the light sections are cream, as in V1, in near-black ink */
+      --n-bg: var(--cream); --n-fg: var(--ink); --n-muted: color-mix(in srgb, var(--ink) 66%, var(--cream));
     }
     @property --s { syntax: "<number>"; inherits: false; initial-value: 1; }   /* a pin's own scale (placePins) */
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -79,7 +84,10 @@
     header {
       position: fixed; inset: 0 0 auto 0; z-index: 30; height: 64px;
       display: flex; justify-content: space-between; align-items: center;
-      padding: 0 clamp(16px, 4vw, 48px); color: var(--fg); transition: color 0.4s ease, opacity 200ms ease, visibility 200ms;
+      padding: 0 clamp(16px, 4vw, 48px); color: var(--cream); transition: opacity 200ms ease, visibility 200ms;
+      /* one premium black bar over black, lake and cream alike; a cream hairline marks its edge */
+      background: color-mix(in srgb, var(--black) 86%, transparent); box-shadow: inset 0 -1px 0 rgba(238, 234, 224, 0.1);
+      -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2);
     }
     .brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font-weight: 600; font-size: 16px; letter-spacing: -0.01em; }
     .brand svg { width: 22px; height: 22px; overflow: visible; transition: scale 500ms var(--ease-out); }
@@ -89,32 +97,24 @@
     .brand.morph svg { scale: 1.45; } .brand.morph .mesh { opacity: 1; } .brand.morph use { opacity: 0; }
     /* the same glass and the same stretching chip as the stop menu; it rests on the part of the page you're in */
     header nav { position: relative; display: flex; height: 44px; padding: 5px; border-radius: 999px; font-size: 14.5px; font-weight: 500; letter-spacing: -0.01em;
-      background: linear-gradient(180deg, rgba(231, 235, 239, 0.14), rgba(231, 235, 239, 0.04)); box-shadow: inset 0 0 0 1px rgba(231, 235, 239, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+      background: linear-gradient(180deg, rgba(238, 234, 224, 0.14), rgba(238, 234, 224, 0.04)); box-shadow: inset 0 0 0 1px rgba(238, 234, 224, 0.18), inset 0 1px 0 rgba(238, 234, 224, 0.1); }
     header nav a { position: relative; display: flex; align-items: center; padding: 0 17px; border-radius: 999px; color: inherit; text-decoration: none; }
-    header nav .chip { position: absolute; top: 5px; bottom: 5px; left: var(--l, 5px); right: var(--r, 50%); border-radius: 999px; opacity: 0; background: rgba(231, 235, 239, 0.2); box-shadow: inset 0 0 0 1px rgba(231, 235, 239, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.14); transition: opacity 200ms ease-out, left 280ms var(--ease-out) 40ms, right 200ms var(--ease-out); }
+    header nav .chip { position: absolute; top: 5px; bottom: 5px; left: var(--l, 5px); right: var(--r, 50%); border-radius: 999px; opacity: 0; background: rgba(238, 234, 224, 0.2); box-shadow: inset 0 0 0 1px rgba(238, 234, 224, 0.24), inset 0 1px 0 rgba(238, 234, 224, 0.14); transition: opacity 200ms ease-out, left 280ms var(--ease-out) 40ms, right 200ms var(--ease-out); }
     header nav.back .chip { transition: opacity 200ms ease-out, left 200ms var(--ease-out), right 280ms var(--ease-out) 40ms; }
     header nav.at .chip { opacity: 1; }
     #plan:focus { outline: none; }   /* focus lands here from the nav link; the section is not a control */
     body.on-plan .toc { opacity: 0; visibility: hidden; }
-    /* the header stays on the light sections, in dark ink on a pale glass */
-    body.on-plan header { color: var(--n-fg); }
-    /* the light pages scroll under the header: a soft wash keeps the brand readable over text */
-    header::before { content: ""; position: absolute; inset: 0 0 -16px; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 200ms var(--ease-out);
-      background: linear-gradient(var(--n-bg) 55%, color-mix(in srgb, var(--n-bg) 0%, transparent)); }
-    body.on-plan header::before { opacity: 1; }
-    body.on-plan header nav { background: color-mix(in srgb, var(--n-bg) 72%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-fg) 14%, transparent); }
-    body.on-plan header nav .chip { background: color-mix(in srgb, var(--n-fg) 9%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-fg) 12%, transparent); }
     body.on-plan :focus-visible { outline-color: var(--n-fg); }
-    body.flooded header { color: var(--m-ink); }
+    header :focus-visible { outline-color: var(--cream); }
+    @media (prefers-reduced-transparency: reduce) { header { background: var(--black); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 
     .btn {
       display: inline-flex; align-items: center; gap: 10px; height: 46px; padding: 0 20px;
       border: 0; border-radius: 999px; cursor: pointer; white-space: nowrap;
-      font: 500 15px/1 var(--font); background: var(--fg); color: #050707;
+      font: 500 15px/1 var(--font); background: var(--fg); color: var(--ink);
       transition: transform 0.15s var(--ease), background-color 0.2s;
     }
-    .btn:hover { background: #fff; }
+    .btn:hover { background: color-mix(in srgb, var(--cream) 50%, white); }
     .btn:active { transform: translateY(1px) scale(0.98); }
     .btn:focus-visible, .press:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
     .btn i { transition: transform 0.3s var(--ease); }
@@ -161,7 +161,7 @@
     .word-pre { position: absolute; left: var(--px, 5vw); top: var(--py, 50%); translate: 0 -100%; display: flex; font-size: var(--pfs, 4vw); }
     :is(.word, .word-pre) span {
       display: inline-block; padding: 0.06em 0;
-      color: #dbe5e1;
+      color: var(--cream);
       opacity: 0.075;
     }
     :is(.word, .word-pre).on span { animation: ignite 1s linear forwards; animation-delay: calc(var(--i) * 55ms); }
@@ -172,28 +172,27 @@
     body.ready .rise { opacity: 1; transform: none; }
     .cta { position: absolute; z-index: 6; left: 20px; right: 20px; bottom: clamp(24px, 4.5vh, 48px); display: flex; flex-direction: column; align-items: center; pointer-events: none; }
     /* the call to action: arrives once the buoy is on, the arrow keeps nudging toward the scroll */
-    .cta-in { pointer-events: auto; opacity: 0; transform: translateY(12px) scale(0.97); transition: opacity 400ms var(--ease-out), transform 500ms var(--ease-out); }
+    .cta-in { pointer-events: auto; opacity: 0; transform: translateY(16px) scale(0.97); filter: blur(6px); transition: opacity 0.6s var(--ease-out), transform 0.8s var(--ease-out), filter 0.6s var(--ease-out); }
     body.cta-on .cta-in { opacity: 1; transform: none; filter: none; }
-    /* same light as THIS IS / AQUANET: a pale, half-transparent glass pill with gradient lettering */
-    /* one hop toward the scroll, once, a second after it arrives */
-    .hop { position: relative; display: inline-block; animation: hop 1.1s var(--ease-out) 1s 1 both; }
-    .hop::after { content: ""; position: absolute; inset: 0; border-radius: 999px; pointer-events: none; box-shadow: 0 0 0 1px rgba(231, 235, 239, 0.4); opacity: 0; animation: ring 1.1s var(--ease-out) 1s 1 both; }
+    /* V1's invitation, restored (Mihai): every 3.6 s the pill hops toward the scroll, a ring breathes out, the arrow dives */
+    .hop { position: relative; display: inline-block; animation: hop 3.6s var(--ease-out) 1.6s infinite; }
+    .hop::after { content: ""; position: absolute; inset: 0; border-radius: 999px; pointer-events: none; box-shadow: 0 0 0 1px rgba(238, 234, 224, 0.4); opacity: 0; animation: ring 3.6s var(--ease-out) 1.6s infinite; }
     .go {
-      height: 54px; padding: 0 7px 0 24px; gap: 16px; font-size: 15.5px; font-weight: 500; letter-spacing: -0.01em; color: #e7ebef;
-      background: linear-gradient(180deg, rgba(231, 235, 239, 0.16), rgba(231, 235, 239, 0.05));
-      box-shadow: inset 0 0 0 1px rgba(231, 235, 239, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      height: 54px; padding: 0 7px 0 24px; gap: 16px; font-size: 15.5px; font-weight: 500; letter-spacing: -0.01em; color: var(--cream);
+      background: linear-gradient(180deg, rgba(238, 234, 224, 0.16), rgba(238, 234, 224, 0.05));
+      box-shadow: inset 0 0 0 1px rgba(238, 234, 224, 0.22), inset 0 1px 0 rgba(238, 234, 224, 0.12);
       -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
       transition: transform 0.15s var(--ease), background-color 0.2s, box-shadow 0.2s;
     }
     .go .lbl { color: inherit; }
-    .go:hover { background: linear-gradient(180deg, rgba(231, 235, 239, 0.24), rgba(231, 235, 239, 0.08)); }
-    .go .chip { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: rgba(231, 235, 239, 0.14); box-shadow: inset 0 0 0 1px rgba(231, 235, 239, 0.18); color: #e7ebef; transition: background-color 0.2s ease, transform 0.2s var(--ease-out); }
-    .go .chip i { font-size: 17px; animation: nudge 1.1s var(--ease-out) 1s 1 both; }
-    /* every few seconds: a little hop toward the scroll, the arrow dives, a ring breathes out */
-    @keyframes hop { 0%, 100% { transform: none; } 16% { transform: translateY(-4px); } 36% { transform: translateY(3px); } 56% { transform: translateY(-1px); } 72% { transform: none; } }
-    @keyframes ring { 0%, 6% { opacity: 0; transform: scale(1); } 16% { opacity: 1; transform: scale(1); } 90%, 100% { opacity: 0; transform: scale(1.18, 1.5); } }
-    @keyframes nudge { 0%, 10% { transform: translateY(0); opacity: 1; } 30% { transform: translateY(150%); opacity: 0; } 31% { transform: translateY(-150%); opacity: 0; } 56%, 100% { transform: translateY(0); opacity: 1; } }
-    @media (hover: hover) and (pointer: fine) { .go:hover .chip { transform: scale(1.06); background: rgba(231, 235, 239, 0.26); } }
+    .go:hover { background: linear-gradient(180deg, rgba(238, 234, 224, 0.24), rgba(238, 234, 224, 0.08)); }
+    .go .chip { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: rgba(238, 234, 224, 0.14); box-shadow: inset 0 0 0 1px rgba(238, 234, 224, 0.18); color: var(--cream); transition: background-color 0.2s ease, transform 0.2s var(--ease-out); }
+    .go .chip i { font-size: 17px; }
+    .cta .go .chip i { animation: nudge 3.6s var(--ease-out) 1.6s infinite; }
+    @keyframes hop { 0%, 62%, 100% { transform: none; } 68% { transform: translateY(-4px); } 76% { transform: translateY(3px); } 84% { transform: translateY(-1px); } 90% { transform: none; } }
+    @keyframes ring { 0%, 64% { opacity: 0; transform: scale(1); } 68% { opacity: 1; transform: scale(1); } 96%, 100% { opacity: 0; transform: scale(1.18, 1.5); } }
+    @keyframes nudge { 0%, 64% { transform: translateY(0); opacity: 1; } 74% { transform: translateY(150%); opacity: 0; } 75% { transform: translateY(-150%); opacity: 0; } 86%, 100% { transform: translateY(0); opacity: 1; } }
+    @media (hover: hover) and (pointer: fine) { .go:hover .chip { transform: scale(1.06); background: rgba(238, 234, 224, 0.26); } }
     .btn.go:hover i { transform: none; }
 
     /* no script: the buoy as a plain picture. With it: the skeleton below */
@@ -213,7 +212,7 @@
     @keyframes sheen { from { background-position: 100% 0; } to { background-position: 0 0; } }
     body:is(.playing, .live) #skel { visibility: hidden; transition: visibility 0s 600ms; }   /* once the squares have opened */
     .js body:not(.live) .words { visibility: hidden; }
-    body:not(.cta-on) .cta :is(.hop, .hop::after, .chip i) { animation: none; }
+    body:not(.cta-on) .cta :is(.hop, .chip i), body:not(.cta-on) .cta .hop::after { animation: none; }   /* ::after can't sit inside :is(): it ran on its own clock */
     /* pictures in the plan, until they're in */
     #plan img.wait { background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--n-bg) 55%, transparent) 50%, transparent 70%) 0 0 / 300% 100% var(--n-dim); animation: sheen 1.7s ease-in-out infinite; }
     html:not(.js) .explode { height: 100svh; }
@@ -276,14 +275,14 @@
     #pins { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
     #leaders { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
     #leaders line { stroke: var(--m-ink); stroke-width: 1; opacity: 0; transition: opacity 150ms ease-out; }
-    #leaders line.on { opacity: 0.45; transition: opacity 260ms var(--ease-out) var(--d); }
+    #leaders line.on { opacity: 0.5; transition: opacity 300ms var(--ease-out) var(--d); }
     .dot, .tag { position: absolute; left: 0; top: 0; opacity: 0; --s: 0.9; transition: opacity 150ms ease-out, --s 150ms ease-out; }
-    :is(.dot, .tag).on { opacity: 1; --s: 1; transition: opacity 260ms var(--ease-out) var(--d), --s 260ms var(--ease-out) var(--d); }
-    .dot { width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--m-tag); box-shadow: 0 0 0 2px color-mix(in srgb, var(--m-bg) 70%, transparent); }
-    .dot.num { width: 22px; height: 22px; margin: -11px 0 0 -11px; display: grid; place-items: center; font: 500 11px/1 var(--mono); color: var(--m-tag-fg); box-shadow: 0 0 0 2px color-mix(in srgb, var(--m-bg) 80%, transparent); pointer-events: auto; cursor: default; }
-    .tag { padding: 6px 10px 7px; border-radius: 8px; background: var(--m-tag); color: var(--m-tag-fg); white-space: nowrap; font: 500 13px/1.25 var(--font); letter-spacing: -0.005em; }
-    .tag small { display: block; margin-top: 1px; font: 500 10.5px/1.3 var(--mono); letter-spacing: 0.02em; opacity: 0.66; }
-    .tag .keep { text-transform: none; }
+    :is(.dot, .tag).on { opacity: 1; --s: 1; transition: opacity 300ms var(--ease-out) var(--d), --s 350ms var(--ease-out) var(--d); }
+    /* V3's pins (Mihai): a hollow ring that leaves the part visible, a hairline, a quiet lake-glass label */
+    .dot { width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--m-ink), 0 0 0 2px color-mix(in srgb, var(--m-bg) 55%, transparent); }
+    .dot.num { width: 22px; height: 22px; margin: -11px 0 0 -11px; display: grid; place-items: center; font: 500 11px/1 var(--mono); background: var(--m-tag); color: var(--m-tag-fg); box-shadow: 0 0 0 2px color-mix(in srgb, var(--m-bg) 80%, transparent); pointer-events: auto; cursor: default; }
+    .tag { padding: 7px 10px; border-radius: 8px; background: color-mix(in srgb, var(--m-bg) 88%, transparent); box-shadow: inset 0 0 0 1px var(--m-faint); color: var(--m-ink); white-space: nowrap; font: 500 13px/1.25 var(--font); letter-spacing: -0.005em; }
+    .tag small { display: block; margin-top: 2px; font: 400 11px/1.2 var(--mono); color: var(--m-muted); }
     .tag.n { translate: -50% calc(-100% - 2px); transform-origin: 50% 100%; text-align: center; }
     .tag.s { translate: -50% 2px; transform-origin: 50% 0; text-align: center; }
     .tag.e { translate: 2px -50%; transform-origin: 0 50%; }
@@ -291,13 +290,13 @@
 
     /* stop index, bottom left */
     .toc { position: absolute; z-index: 6; left: calc(var(--gut) - 7px); bottom: 26px; display: flex; height: 54px; padding: 7px; border-radius: 999px; opacity: 0; visibility: hidden; transform: translateY(12px) scale(0.97);
-      background: linear-gradient(180deg, rgba(231, 235, 239, 0.16), rgba(231, 235, 239, 0.05)); box-shadow: inset 0 0 0 1px rgba(231, 235, 239, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      background: linear-gradient(180deg, rgba(238, 234, 224, 0.16), rgba(238, 234, 224, 0.05)); box-shadow: inset 0 0 0 1px rgba(238, 234, 224, 0.22), inset 0 1px 0 rgba(238, 234, 224, 0.12);
       -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: opacity 200ms ease-out, transform 200ms ease-out, visibility 0s linear 200ms; }
     .toc.on { opacity: 1; visibility: visible; transform: none; transition: opacity 260ms var(--ease-out) 200ms, transform 300ms var(--ease-out) 200ms, visibility 0s 200ms; }
     /* its two edges move at different speeds, so it stretches toward the next stop and snaps shut */
-    .toc .chip { position: absolute; top: 7px; bottom: 7px; left: var(--l, 7px); right: var(--r, 50%); border-radius: 999px; background: rgba(231, 235, 239, 0.2); box-shadow: inset 0 0 0 1px rgba(231, 235, 239, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.14); transition: left 280ms var(--ease-out) 40ms, right 200ms var(--ease-out); }
+    .toc .chip { position: absolute; top: 7px; bottom: 7px; left: var(--l, 7px); right: var(--r, 50%); border-radius: 999px; background: rgba(238, 234, 224, 0.2); box-shadow: inset 0 0 0 1px rgba(238, 234, 224, 0.24), inset 0 1px 0 rgba(238, 234, 224, 0.14); transition: left 280ms var(--ease-out) 40ms, right 200ms var(--ease-out); }
     .toc.back .chip { transition: left 200ms var(--ease-out), right 280ms var(--ease-out) 40ms; }
-    .toc .chip.hit::after { content: ""; position: absolute; inset: 0; border-radius: 999px; box-shadow: 0 0 0 1px rgba(231, 235, 239, 0.5); animation: toc-ring 420ms var(--ease-out) 240ms both; }
+    .toc .chip.hit::after { content: ""; position: absolute; inset: 0; border-radius: 999px; box-shadow: 0 0 0 1px rgba(238, 234, 224, 0.5); animation: toc-ring 420ms var(--ease-out) 240ms both; }
     @keyframes toc-ring { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(1.14, 1.5); } }
     .toc button { position: relative; border: 0; background: none; cursor: pointer; padding: 0 18px; border-radius: 999px; font: 500 15px/1 var(--font); letter-spacing: -0.01em; color: var(--m-muted); transition: color 250ms ease, transform 150ms var(--ease-out); }
     .toc button:active { transform: scale(0.96); }
@@ -456,7 +455,8 @@
       :is(.legend, .facts) .n { display: inline-grid; width: 18px; height: 18px; font-size: 10px; }
       .cl-open-wrap { margin-top: 14px; }
       .toc { left: 16px; right: 16px; bottom: 20px; margin: auto; width: fit-content; }
-      :is(header nav, .toc, .go, .cl-bar, .cl-close) { -webkit-backdrop-filter: none; backdrop-filter: none; }   /* a blur over a moving canvas costs every frame */
+      :is(header, .toc, .go, .cl-bar, .cl-close) { -webkit-backdrop-filter: none; backdrop-filter: none; }   /* a blur over a moving canvas costs every frame */
+      header { background: var(--black); }
       .toc { background: color-mix(in srgb, var(--m-glow) 50%, var(--m-bg)); }
     }
     .slide[data-stop="2"] .facts .n { display: none; }   /* phones: its two rows are the legend */
@@ -508,7 +508,7 @@
     @media (prefers-reduced-motion: reduce) {
       #plan img.wait { animation: none; }
       .rise, #hero, #grid, .cta-in { transition: none !important; filter: none !important; }
-      .go .chip i, .hop, .hop::after { animation: none; }
+      .go .chip i, .cta .go .chip i, .hop, .hop::after { animation: none; }   /* the invitation holds still: no loop */
       :is(.word, .word-pre).on span { animation: none; opacity: 1; }
       .slide > *, .slide.on > *, .facts > *, .slide.on .facts > *, .facts li::before, .slide.on .facts li::before, .line > span, .slide.on .line > span { transform: none !important; transition: none !important; }
       :is(.dot, .tag) { --s: 1 !important; }
@@ -756,7 +756,7 @@
               shown = still ? p : shown + (p - shown) * (1 - Math.exp(-Math.min(0.1, (now - last) / 1000) * 3.5));
               last = now;
               g.clearRect(0, 0, W, H);
-              g.fillStyle = "#e7ebef";
+              g.fillStyle = "#eeeae0";   // --cream
               if (pic.naturalWidth && key !== W + "/" + s) { key = W + "/" + s; pick(W, H, s, x0); }
               for (const [x, y] of cells || []) {
                 const r = hash(x, y), up = 1 - y / H, u = x / W - 0.5, v = up - 0.55;
@@ -1103,22 +1103,22 @@
     // phone badges carry the same numbers as the rows beside them.
     const PINS = {
       1: [
-        { at: [1760, 112], to: [0, -110], side: "n", t: "5 W, 6 V poly panel" },
-        { at: [2193, 22], to: [0, -18], side: "n", t: "4 × M3 stainless" },
-        { at: [1965, 226], to: [150, 0], side: "e", t: "2-pin waterproof plug" },
+        { at: [1760, 140], to: [0, -135], side: "n", t: "5 W, 6 V poly panel" },
+        { at: [2193, 40], to: [0, -36], side: "n", t: "4 × M3 stainless" },
+        { at: [1882, 223], to: [180, 0], side: "e", t: "2-pin waterproof plug" },
       ],
       2: [
-        { n: 1, at: [1760, 400], off: [0, -14], to: [0, -100], side: "n", t: 'Screen', sub: '0.96" OLED' },
-        { n: 2, at: [1886, 472], off: [0, 14], to: [0, 124], side: "s", t: "Button", sub: "16 mm IP67" },
-        { n: 3, at: [1973, 420], off: [0, -14], to: [0, -120], side: "n", t: "Status light", sub: "green / red" },
+        { n: 1, at: [1716, 409], off: [0, -14], to: [0, -35], side: "n", t: 'Screen', sub: '0.96" OLED' },
+        { n: 2, at: [1886, 439], off: [0, 36], to: [0, 55], side: "s", t: "Button", sub: "16 mm IP67" },
+        { n: 3, at: [1973, 443], off: [0, 30], to: [0, -126], side: "n", t: "Status light", sub: "green / red" },
       ],
       4: [
-        { at: [1724, 2128], t: "pH", sub: "SEN0161-V2" },
-        { at: [1804, 2110], t: "Oxygen", sub: "SEN0237-A" },
-        { at: [1888, 2118], t: "Conductivity", sub: "DFR0300" },
-        { at: [1976, 2024], t: "Turbidity", sub: "SEN0189" },
-        { at: [2062, 2000], t: "Temperature", sub: "DS18B20" },
-      ].map((p, i) => ({ ...p, to: [0, 2150 - p.at[1]], side: "s", drop: i % 2 ? 46 : 0 })),   // two rows: the probes sit too close for five tags side by side
+        { at: [1724, 2110], t: "pH", sub: "SEN0161-V2" },
+        { at: [1804, 2100], t: "Oxygen", sub: "SEN0237-A" },
+        { at: [1888, 2105], t: "Conductivity", sub: "DFR0300" },
+        { at: [1976, 2010], t: "Turbidity", sub: "SEN0189" },
+        { at: [2062, 1990], t: "Temperature", sub: "DS18B20" },
+      ].map((p, i) => ({ ...p, to: [0, 2138 - p.at[1]], side: "s", drop: i % 2 ? 46 : 0 })),   // two rows: the probes sit too close for five tags side by side
     };
 
     const loadImg = (src) => new Promise((res) => { const i = new Image(); i.decoding = "async"; i.onload = i.onerror = () => res(i); i.src = src; });
@@ -1219,7 +1219,7 @@
     const PART_ROWS = [[30, 240], [308, 586], [619, 870], [904, 1128], [1164, 1502], [1548, 2130]];
     const GAP_ROWS = [0, 274, 602, 887, 1146, 1525, 2160];
     function frameStop(P, area, rect, aimP) {
-      const top = (portrait ? area[1] : 90) - 40, bot = vh;   // the header's (or copy's) clear, and the screen's foot
+      const top = portrait ? area[1] - 40 : 64, bot = vh;   // the black bar's foot (or the copy's clear on phones), and the screen's foot
       const aim = portrait ? (aimP ?? 0.34) : 0.5;
       const W0 = P.W, Wcap = Math.min(maxW(), (area[2] - area[0]) / (rect[2] - rect[0]));
       const r0 = rect[1] * 2160, r1 = rect[3] * 2160;
@@ -1806,9 +1806,9 @@
 
     // the browser's bars: theme-color, and on iPhone Safari new .tint strips, as it reads changed ones only after a finger scroll
     const barColour = () => {
+      // the top is always the black nav bar; only the bottom strip follows the part you're in
       const c = getComputedStyle(document.body).getPropertyValue("--bg").trim();
-      $('meta[name="theme-color"]').content = c;
-      for (const old of document.querySelectorAll(".tint")) { const n = old.cloneNode(); n.style.background = c; old.replaceWith(n); }
+      for (const old of document.querySelectorAll(".tint")) { const n = old.cloneNode(); n.style.background = n.classList.contains("top") ? "#000" : c; old.replaceWith(n); }
     };
     let sizeKey = "";
     function resize() {
