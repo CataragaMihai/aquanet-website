@@ -337,13 +337,12 @@
     .film-frame video { display: block; width: 100%; height: 100%; object-fit: cover; }
     /* the curtain (Mihai): nothing at first, then the film opens from a slit in the middle as you scroll to it, both sides
        parting, the picture settling from a slight zoom. The first reveal follows the scroll (smoothed, forward only); once
-       open it stays open (Mihai: not on scrolling back). The script sets the paused animations' time. The end inset is
-       negative so the shadow shows. */
-    @keyframes curtain { from { clip-path: inset(6% 50% 6% 50%); } 12% { clip-path: inset(3% 49.6% 3% 49.6%); } to { clip-path: inset(-90px -90px -90px -90px); } }
-    @keyframes curtain-in { from { transform: scale(1.18); } to { transform: none; } }
+       open it stays open (Mihai: not on scrolling back). One rAF loop writes the frame's clip-path and the video's scale;
+       the video holds its still frame until the curtain is open (decoding mid-reveal stalled frames). A/B against a
+       scale + counter-scale version: this one measured smoother (worst 22 ms vs 200+ ms at 1462x871). */
     @media (prefers-reduced-motion: no-preference) {
-      .js .film-frame:not(.open) { animation: curtain 1000ms cubic-bezier(0.77, 0, 0.175, 1) both paused; }
-      .js .film-frame:not(.open) video { animation: curtain-in 1000ms cubic-bezier(0.77, 0, 0.175, 1) both paused; }
+      .js .film-frame:not(.open) { clip-path: inset(6% 49.5% round 24px); }
+      .js .film-frame:not(.open) video { will-change: transform; transform: scale(1.18); }
     }
 
     /* sensors: one ruled row per probe; the probe slides in from the edge of the screen */
@@ -375,29 +374,40 @@
     .vs-card dl div { display: grid; grid-template-columns: 7em 1fr; gap: 12px; padding: 12px 0; border-top: 1px solid var(--n-line); font-size: 16px; line-height: 1.4; }
     .vs-card dt { color: var(--n-muted); }
 
-    /* where it stands: six steps to the lake (Mihai: "the timeline animations are boring"). The route draws with the scroll,
-       ink over a hairline; each node pops as the line reaches it and its words rise out of a mask; Bench, where it stands
-       now, is filled and keeps a slow live ring. Scrolling back up runs it backwards. The script sets --f (0..1) per step. */
-    .pl-steps { list-style: none; display: grid; grid-template-columns: repeat(6, 1fr); gap: 0 20px; counter-reset: s; }
-    .pl-steps li { counter-increment: s; position: relative; padding-top: 24px; box-shadow: inset 0 1px 0 color-mix(in srgb, var(--n-fg) 16%, transparent); }
-    .pl-steps li::after { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: var(--n-fg); transform-origin: left; transform: scaleX(var(--f, 1)); }
-    .pl-steps li::before { content: counter(s); position: absolute; z-index: 1; top: -12px; left: 0; width: 25px; height: 25px; display: grid; place-items: center; border-radius: 50%; font: 600 12px/1 var(--font); font-variant-numeric: tabular-nums; background: var(--n-bg); box-shadow: inset 0 0 0 1px var(--n-fg); }
-    .pl-steps li.next::before { background: var(--n-fg); color: var(--n-bg); }
-    .pl-steps .ring { position: absolute; top: -12px; left: 0; width: 25px; height: 25px; border-radius: 50%; box-shadow: 0 0 0 1px var(--n-fg); opacity: 0; pointer-events: none; }
-    .pl-steps b { display: block; font-weight: 600; font-size: 17px; line-height: 1.3; }
-    .pl-steps span { display: block; margin-top: 4px; font-size: 15px; line-height: 1.45; color: var(--n-muted); }
-    @keyframes live { from { opacity: 0.6; transform: none; } to { opacity: 0; transform: scale(2.2); } }
+    /* where it stands: six steps to the lake, animated like eCarnet's timeline (Mihai): once, when the list comes into
+       view, the track draws step by step, each step's pill pops with a small spring (easeOutBack) as the line reaches it and
+       its words rise just after; Bench, where it stands now, is filled lake green, carries a short accent on the track and
+       keeps a slow pulse. Not scroll-linked. Reduced motion or no script: the final state. --i is the step's place. */
+    .pl-steps { --pill: 34px; --gap: 20px; --beat: 240ms; list-style: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0 var(--gap); }
+    .pl-steps li { position: relative; display: grid; justify-items: start; align-content: start; row-gap: 18px; }
+    /* the track: one segment per step, from this pill to the next, behind the pills */
+    .pl-steps li:not(:last-child)::after { content: ""; position: absolute; z-index: 0; top: calc(var(--pill) / 2 - 1px); left: 0; right: calc(-1 * var(--gap)); height: 2px; background: color-mix(in srgb, var(--n-fg) 18%, transparent); transform-origin: left; }
+    .pl-steps li:first-child::before { content: ""; position: absolute; z-index: 0; top: calc(var(--pill) / 2 - 2px); left: 0; width: 70%; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--lake) 55%, transparent); transform-origin: left; }
+    .pl-steps b { position: relative; z-index: 1; display: inline-flex; align-items: center; height: var(--pill); padding: 0 16px; border-radius: 999px; white-space: nowrap; font-weight: 600; font-size: 15px; background: color-mix(in srgb, var(--lake) 12%, var(--cream)); color: var(--lake); }
+    .pl-steps li.next b { background: var(--lake); color: var(--cream); }
+    .pl-steps li.next b::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; }
+    .pl-steps span { display: block; max-width: 24ch; font-size: 15px; line-height: 1.45; color: var(--n-muted); }
+    @keyframes pill-pop { from { opacity: 0; transform: scale(0.65) translateY(3px); } 65% { transform: scale(1.07) translateY(-1px); } to { opacity: 1; transform: none; } }
+    @keyframes now-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--lake) 0%, transparent); } 12% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--lake) 45%, transparent); } 100% { box-shadow: 0 0 0 12px color-mix(in srgb, var(--lake) 0%, transparent); } }
     @media (prefers-reduced-motion: no-preference) {
-      /* the node: a small spring (easeOutBack, easings.net) as the line arrives; it shrinks back quietly when you scroll up */
-      .js .pl-steps li::before { transition: transform 460ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 180ms var(--ease-out); }
-      .js .pl-steps li:not(.on)::before { opacity: 0; transform: scale(0.5); transition-duration: 200ms, 150ms; transition-timing-function: var(--ease-out); }
-      /* the words rise out of their own box: the clip moves with them, so the mask stays put */
-      .js .pl-steps :is(b, span) { clip-path: inset(-0.3em -1em 0 -1em); transition: transform 560ms var(--ease-out) 60ms, clip-path 560ms var(--ease-out) 60ms; }
-      .js .pl-steps span { transition-delay: 130ms; }
-      .js .pl-steps li:not(.on) :is(b, span) { transform: translateY(100%); clip-path: inset(-0.3em -1em 100% -1em); transition-duration: 180ms; transition-delay: 0ms; }
-      .js .pl-steps li.next.on .ring { animation: live 2400ms var(--ease-out) 400ms infinite; }
+      .js .pl-steps li::after, .js .pl-steps li::before { transform: scaleX(0); transition: transform var(--beat) linear calc(var(--i, 0) * var(--beat)); }
+      .js .pl-steps li:first-child::before { transition: transform 700ms ease; }
+      .js .pl-steps:not(.in) b { opacity: 0; }
+      .js .pl-steps span { opacity: 0; transform: translateY(10px); transition: opacity 450ms ease, transform 450ms ease; transition-delay: calc(var(--i, 0) * var(--beat) + 220ms); }
+      .js .pl-steps.in li::after, .js .pl-steps.in li::before { transform: none; }
+      .js .pl-steps.in b { animation: pill-pop 450ms cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--i, 0) * var(--beat)) backwards; }
+      .js .pl-steps.in span { opacity: 1; transform: none; }
+      .js .pl-steps.in li.next b::after { animation: now-pulse 2600ms ease-out 1600ms infinite; }
     }
-    @media (max-width: 1100px) { .pl-steps { grid-template-columns: repeat(3, 1fr); row-gap: 40px; } }
+    /* tablets and phones: eCarnet's vertical timeline; the rail runs down behind the pills, the words sit beside it */
+    @media (max-width: 1100px) {
+      .pl-steps { --gap: 32px; grid-template-columns: minmax(0, 1fr); row-gap: var(--gap); }
+      .pl-steps li { row-gap: 12px; }
+      .pl-steps span { max-width: 44ch; padding-left: 36px; }
+      .pl-steps li:not(:last-child)::after { top: calc(var(--pill) / 2); left: 17px; right: auto; bottom: calc(-1 * (var(--gap) + var(--pill) / 2)); width: 2px; height: auto; transform-origin: top; }
+      .pl-steps li:first-child::before { top: calc(var(--pill) / 2); left: 16px; width: 4px; height: 70%; background: linear-gradient(180deg, var(--lake) 55%, transparent); transform-origin: top; }
+      .js .pl-steps li::after, .js .pl-steps li::before { transform: scaleY(0); }
+    }
 
     /* the end, after APA's footer, on the landing's black: the page closes where it began, on the hairline grid
        and the AQUANET mark (Mihai: no THIS IS here), which rises out of its baseline once when it comes into view */
@@ -454,7 +464,6 @@
       .sx-row .sx-cost { grid-area: 2 / 2; align-self: baseline; }
       .sx-total { grid-template-columns: minmax(0, 1fr); }
       .vs-grid { grid-template-columns: minmax(0, 1fr); gap: 56px; }
-      .pl-steps { grid-template-columns: repeat(2, 1fr); }
       .vs-card dl div { grid-template-columns: 6em 1fr; font-size: 15px; }
       .ft-top { font-size: 16px; }
       .ft-top nav { column-gap: 20px; }
@@ -582,13 +591,6 @@
     @keyframes cl-wait { from { opacity: 0.55; } }
     .cl-tags { position: absolute; inset: 0; pointer-events: none; }
     .closer.hold .cl-ui, .closer.hold .cl-tags { display: none; }
-    /* on the tour: the live board sits on the photo of the board, under the frames and their depth-of-field
-       blur copies (z 2, first in .stage), over the words, under the copy */
-    /* its fade is driven by the tour's render loop (--f3d, want3d), in step with the photo's board */
-    .stage > .cl-gl { z-index: 2; pointer-events: none; cursor: default; filter: none; transition: none; }
-    .stage > .cl-gl.on { opacity: var(--f3d, 1); }
-    /* the same fade as the stills under the header (drawFrames clears from --clr up) */
-    .stage > .cl-gl { -webkit-mask-image: linear-gradient(180deg, transparent calc(var(--clr, -50px) - 40px), #000 calc(var(--clr, -50px) + 10px)); mask-image: linear-gradient(180deg, transparent calc(var(--clr, -50px) - 40px), #000 calc(var(--clr, -50px) + 10px)); }
     .cl-gl.instant { transition: none !important; }
     .closer.hold .cl-close { opacity: 1; transform: none; }
     .cl-tags .tag { opacity: 1; transition: none; }
@@ -893,33 +895,42 @@
         (() => {
           const v = document.getElementById("filmVid");
           const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+          let seen = false;
           // the curtain: progress from the frame's top at 15% of its height in view until it is half way up the screen.
           // Only the furthest point reached counts, the drawn value eases toward it each frame, and at 1 it locks open.
           if (!still) {
-            const f = v.parentElement, runs = [f, v].map((el) => el.getAnimations()[0]).filter(Boolean);
+            const f = v.parentElement, ease = (x) => x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2;
             let goal = 0, shown = 0, raf = 0, last = 0;
+            const paint = () => {
+              const e = ease(shown), sx = 0.01 + 0.99 * e, sy = 0.88 + 0.12 * e, z = 1.18 - 0.18 * e;   // a 1% slit, 88% tall, zoomed 1.18
+              f.style.clipPath = `inset(calc(${(1 - sy) * 50}% - ${e * 90}px) calc(${(1 - sx) * 50}% - ${e * 90}px) round 24px)`;   // ends outside the box, so the shadow is in before the clip goes
+              v.style.transform = `scale(${z})`;
+            };
             const draw = (now) => {
-              const dt = Math.min(64, now - (last || now)); last = now;
-              shown += (goal - shown) * (1 - Math.exp(-dt / 140));   // critically damped follow: no overshoot, no steps
-              if (goal - shown < 0.002) shown = goal;
-              runs.forEach((a) => { a.currentTime = shown * 1000; });
-              if (shown >= 1) { f.classList.add("open"); removeEventListener("scroll", read); removeEventListener("resize", read); raf = 0; return; }
+              const dt = Math.min(50, now - (last || now)); last = now;
+              shown += (goal - shown) * (1 - Math.exp(-dt / 220));   // exponential follow of the furthest scroll point: no overshoot, no steps
+              if (goal - shown < 0.001) shown = goal;
+              paint();
+              if (shown >= 1) { f.classList.add("open"); f.style.clipPath = v.style.transform = ""; if (seen) v.play().catch(() => {}); removeEventListener("scroll", read); removeEventListener("resize", read); raf = 0; return; }
               raf = shown < goal ? requestAnimationFrame(draw) : 0;
               if (!raf) last = 0;
             };
             const read = () => {
-              const r = f.getBoundingClientRect(), vh = innerHeight, a0 = vh - 0.15 * r.height, a1 = vh - 0.5 * (vh + r.height);
-              const k = Math.min(1, Math.max(0, (a0 - r.top) / (a0 - a1)));
+              const r = f.getBoundingClientRect(), h = r.height;
+              const vh = innerHeight, top = r.top, a0 = vh - 0.15 * h, a1 = vh - 0.5 * (vh + h);
+              const k = Math.min(1, Math.max(0, (a0 - top) / (a0 - a1)));
               if (k > goal) { goal = k; if (!raf) raf = requestAnimationFrame(draw); }
             };
-            addEventListener("scroll", read, { passive: true }); addEventListener("resize", read); read();
+            paint(); addEventListener("scroll", read, { passive: true }); addEventListener("resize", read); read();
           }
           new IntersectionObserver(([e]) => {
             // the size the screen needs: the frame's width in device pixels
             if (e.isIntersecting && !v.src) { v.src = `assets/film/lake_${v.clientWidth * devicePixelRatio > 1300 ? 1440 : 720}.mp4`; v.preload = "auto"; }
             if (still) return;
-            if (e.intersectionRatio > 0.02) v.play().catch(() => {}); else v.pause();   // plays as the curtain starts to open
-          }, { rootMargin: "600px 0px", threshold: [0, 0.02] }).observe(v);
+            seen = e.isIntersecting;
+            // the still frame holds while the curtain opens (decoding during the reveal stalls frames); then it plays
+            if (seen && v.parentElement.classList.contains("open")) v.play().catch(() => {}); else v.pause();
+          }, { rootMargin: "600px 0px" }).observe(v);
         })();
       </script>
 
@@ -987,7 +998,7 @@
           <h2 class="ttl" id="stT">From the bench to the lake</h2>
         </div>
         <ol class="pl-steps">
-          <li class="next" aria-current="step"><i class="ring" aria-hidden="true"></i><b>Bench</b><span>Test and calibrate each sensor on its own</span></li>
+          <li class="next" aria-current="step"><b>Bench</b><span>Test and calibrate each sensor on its own</span></li>
           <li style="--i:1"><b>Modem</b><span>Test the LMT board for signal and power use</span></li>
           <li style="--i:2"><b>Bucket</b><span>Run all the sensors together in water</span></li>
           <li style="--i:3"><b>Power</b><span>Measure the current, then size the battery and panel</span></li>
@@ -1320,7 +1331,7 @@
       const first = Promise.all(INTRO_IDX.map(one));
       const all = first
         .then(() => Promise.all([...Array(FRAME_COUNT).keys()].filter((i) => !images[i]).map(one)))
-        .then(loadCloseups).then(() => { step(10); return prefetchCloser(); }).then(() => step(20));   // the 3D board takes over the photo's at the landing
+        .then(loadCloseups).then(() => { step(10); return prefetchCloser(); }).then(() => step(20));   // the 3D board, ready for the closer look
       return { intro: first, all };
     }
     // a frame (or a whole-frame still) at the camera; frames are crops of the full frame
@@ -1339,10 +1350,7 @@
     }
 
     let framesKey = "", heroKey = "", lastF = 0, dbgMix = null;
-    // the live 3D board stands in for the photo's (want3d): the stills fade out the photo's board (photoCut
-    // 0..1), the rows it fills in the 4K end frame, cut in the empty gaps above (gasket) and below (box) it
-    let photoCut = 0, clrPx = null;
-    const BOARD_ROWS = [886 / 2160, 1146 / 2160];
+    let clrPx = null;
     const warm = new WeakSet();
     // The close-up's first draw uploads a 90 MB texture (~100 ms on an M2). Done on the frame the
     // explosion lands: the parts have stopped (K = 1 a frame earlier) and the headline's text starts
@@ -1371,7 +1379,7 @@
         if (framesKey !== "off") { ctx.clearRect(0, 0, cv.width, cv.height); framesKey = "off"; }
         return;
       }
-      const key = [still ? "s" + tour + Object.keys(hi).length + warmNow : f.toFixed(2), photoCut.toFixed(3), cam.X.toFixed(1), cam.Y.toFixed(1), cam.W.toFixed(1), cam.dim.toFixed(3), oled.toFixed(3)].join("|");
+      const key = [still ? "s" + tour + Object.keys(hi).length + warmNow : f.toFixed(2), cam.X.toFixed(1), cam.Y.toFixed(1), cam.W.toFixed(1), cam.dim.toFixed(3), oled.toFixed(3)].join("|");
       if (key === framesKey) return;
       ctx.clearRect(0, 0, cv.width, cv.height);
       const put = (c, img, a = 1, r = null) => {
@@ -1430,19 +1438,8 @@
         if (frac > 0.02) put(ctx, b, frac);
       }
       ctx.globalAlpha = 1;
-      if (photoCut > 0 && (still || Math.floor(f) >= CUT_FROM)) {
-        const y0 = cam.at(0, BOARD_ROWS[0])[1] * s, y1 = cam.at(0, BOARD_ROWS[1])[1] * s;
-        for (const c of blurOn ? [ctx, nctx, fctx] : [ctx]) {
-          c.save();
-          c.globalCompositeOperation = "destination-out";
-          c.globalAlpha = photoCut;
-          c.fillRect(-BM * s, y0, cv.width + 2 * BM * s, y1 - y0);
-          c.restore();
-        }
-      }
       // close-ups run off the top of the screen: clear the picture behind the header (desktop) or
       // behind the copy above it (phones), so that text never sits on a part
-      // the live 3D board gets the same clear, as a mask on its canvas (--clr)
       const clr = still && tour > 0 ? (portrait ? areaFor(tour)[1] : 90) : -50;
       if (clr !== clrPx) stage.style.setProperty("--clr", (clrPx = clr) + "px");
       if (clr > 0) {
@@ -1621,7 +1618,7 @@
       placeChip(n);
       buildPins(n);
       if (n === 0) scheduleWarm();
-      requestRender();   // render also brings the live 3D board in or out (want3d)
+      requestRender();
     }
 
     // ---------- the colour change, square by square ----------
@@ -1776,12 +1773,8 @@
       const cam = camOf(P);
 
       const framesOn = K > 0 && !!nearestLoaded(Math.floor(f));
-      const want = tour >= 0 || (!!anim?.explode && anim.k1 === 1 && f >= F3D_FROM);
-      if (want !== f3dWant) want3d(want);
-      if (m3d) stepF3d(now);
       drawFrames(f, cam, framesOn, tour >= 0, oledAt(now));
       drawHero(cam, !framesOn);
-      if (m3d) m3d.placeOnFrame(boardRect(cam));
 
       // the lights come on as the buoy comes apart
       const lit = tour >= 0 ? 1 : L;
@@ -2091,21 +2084,9 @@
       img.decode().then(go, go);   // never slide in an empty picture
     }), { rootMargin: "0px 0px -18% 0px" });
     document.querySelectorAll(".sx-row").forEach((tr) => probesIn.observe(tr));
-    // the route to the lake draws with the scroll: from the list's top at 90% of the screen until its foot is at 55%
-    // (or the page's end, if that comes first); a step's node and words come in as the line reaches it
-    const steps = document.querySelector(".pl-steps"), stepLis = [...steps.children];
-    let stepsP = -1;
-    const drawSteps = () => {
-      const r = steps.getBoundingClientRect(), h = innerHeight, y0 = r.top + scrollY, end = document.documentElement.scrollHeight - h;
-      const a = y0 - 0.9 * h, b = Math.max(a + 160, Math.min(y0 + r.height - 0.55 * h, end - 24));
-      const p = reduce.matches ? stepLis.length : clamp01((scrollY - a) / (b - a)) * stepLis.length;
-      if (p === stepsP) return;
-      stepsP = p;
-      stepLis.forEach((li, i) => { li.style.setProperty("--f", clamp01(p - i).toFixed(3)); li.classList.toggle("on", p > i + 0.02); });
-    };
-    let stepsRaf = 0;
-    addEventListener("scroll", () => { if (!stepsRaf) stepsRaf = requestAnimationFrame(() => { stepsRaf = 0; drawSteps(); }); }, { passive: true });
-    addEventListener("resize", drawSteps); drawSteps();
+    // the route to the lake draws once, when a third of the list is in view (eCarnet's timeline, Mihai)
+    const stepsIn = new IntersectionObserver(([e]) => { if (e.isIntersecting) { stepsIn.disconnect(); e.target.classList.add("in"); } }, { threshold: 0.3 });
+    stepsIn.observe(document.querySelector(".pl-steps"));
     const ftIn = new IntersectionObserver(([e]) => { if (e.isIntersecting) { ftIn.disconnect(); e.target.classList.add("in"); } }, { rootMargin: "0px 0px -15% 0px" });
     ftIn.observe(document.querySelector(".ft"));
     document.querySelectorAll("[data-act=inside]").forEach((el) => el.addEventListener("click", (ev) => {
@@ -2206,52 +2187,6 @@
       if (navigator.connection?.saveData) return;
       return loadCloser().then((m) => m.preload()).catch(() => {});
     }
-    // From the landing on, at every stop, the board is the live 3D one. It follows the tour camera every
-    // frame (render -> placeOnFrame) and leaves as the buoy closes again. No WebGL or Data Saver: the photo stays.
-    // One crossfade, f3dK 0..1, stepped in render: in, the live board fades in over the photo's (0-0.6), then the
-    // photo's fades out under it (0.4-1), so the two never both show half-transparent; out, the live board fades
-    // over the video's own board as the buoy starts to close.
-    // It starts while the buoy is still landing: from frame 100 (~0.9 s into the 1.6 s explosion) the video's
-    // board is within 10 px (4K) of its rest, and from frame 103 the cut rows are clear of the gasket and box.
-    const F3D_IN = 700, F3D_OUT = 320, F3D_FROM = 100, CUT_FROM = 103;
-    let m3d = null, f3dOn = false, f3dK = 0, f3dT = 0, f3dWant = false;
-    function boardRect(cam = camOf(lastPose || stopPose(3))) {
-      const [x0, y0] = cam.at(BOARD[0], BOARD[1]), [x1, y1] = cam.at(BOARD[2], BOARD[3]);
-      return [x0, y0, x1, y1];
-    }
-    function fade3d(on) {
-      if (f3dOn === on && f3dT) return;
-      f3dOn = on;
-      f3dT = performance.now();
-      animUntil = Math.max(animUntil, f3dT + (on ? F3D_IN : F3D_OUT) + 50);
-      requestRender();
-    }
-    // the crossfade at this frame: the live board's opacity, and how much of the photo's board is cut
-    function stepF3d(now) {
-      const dt = now - f3dT; f3dT = now;
-      if (f3dOn && f3dK < 1) f3dK = reduce.matches ? 1 : Math.min(1, f3dK + dt / F3D_IN);
-      // out: the video frames carry their own board, so skip straight to where the live board starts to fade
-      if (!f3dOn && f3dK > 0) f3dK = reduce.matches ? 0 : Math.max(0, Math.min(f3dK, 0.6) - (0.6 * dt) / F3D_OUT);
-      stage.style.setProperty("--f3d", smooth(0, 0.6, f3dK).toFixed(3));
-      // out: the photo's board is back at once, under the live board while that's still fully opaque
-      const cut = f3dOn ? smooth(0.4, 1, f3dK) : 0;
-      if (cut !== photoCut) { photoCut = cut; framesKey = ""; }
-      if (!f3dOn && f3dK === 0) { m3d.hideFromFrame(); m3d = null; f3dT = 0; }
-    }
-    // render decides: at any stop, or as the explosion lands (forward, from F3D_FROM)
-    function want3d(on) {
-      f3dWant = on;
-      if (!on) { if (m3d) fade3d(false); return; }
-      if (m3d) return fade3d(true);
-      if (navigator.connection?.saveData) return;
-      loadCloser().then((m) => {
-        if (!f3dWant || m3d) return;
-        stage.style.setProperty("--f3d", "0");
-        f3dK = 0;
-        return m.showOnFrame(boardRect(), stage).then(() => { if (f3dWant && !m3d) { m3d = m; fade3d(true); } else if (!m3d) m.hideFromFrame(); });
-      }).catch(() => {});
-    }
-    window.addEventListener("resize", () => { if (m3d) m3d.showOnFrame(boardRect(), stage, true); });
     closerBtn.addEventListener("click", async () => {
       if (closerBtn.getAttribute("aria-busy") === "true") return;
       const cam = camOf(lastPose || stopPose(3));

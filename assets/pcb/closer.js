@@ -312,46 +312,6 @@ const offset = (m) => m.h + m.lift.x;   // how far a module sits above its rest 
 
 // ---------- open / close ----------
 let opening = null, returnFocus = null;
-// ---------- on the tour frame ----------
-let framed = null, framedKey = "";
-function renderOnFrame() {
-  const { renderer, camera, scene } = three;
-  const host = renderer.domElement.parentNode;
-  W = host.clientWidth; H = host.clientHeight;
-  // resize only on a change: setSize reallocates the drawing buffer, and this runs on every tour camera frame
-  const pr = Math.min(devicePixelRatio || 1, 2), c = renderer.domElement;
-  if (renderer.getPixelRatio() !== pr) renderer.setPixelRatio(pr);
-  if (c.width !== Math.floor(W * pr) || c.height !== Math.floor(H * pr)) renderer.setSize(W, H, false);
-  camera.aspect = W / H;
-  poseCam(FRONT());
-  applyMap(mapFor(ndcRect(three.carrierBox), framed, W, H, "width"));
-  renderer.toneMappingExposure = EXP_PHOTO;
-  renderer.render(scene, camera);
-}
-export async function showOnFrame(rect, host, instant) {
-  await preload();
-  setupUI();
-  if (open || opening) return;
-  const c = three.renderer.domElement;
-  framed = rect; framedKey = rect.join();
-  if (c.parentNode !== host) { c.classList.add("instant"); c.classList.remove("on"); host.prepend(c); }
-  c.tabIndex = -1;
-  renderOnFrame();
-  requestAnimationFrame(() => { c.classList.toggle("instant", !!instant); c.classList.add("on"); requestAnimationFrame(() => c.classList.remove("instant")); });
-}
-// the tour camera moved: follow it (skipped when the board's rect hasn't changed)
-export function placeOnFrame(rect) {
-  if (!three || !framed || open || opening) return;
-  const key = rect.join();
-  if (key === framedKey) return;
-  framed = rect; framedKey = key;
-  renderOnFrame();
-}
-export function hideFromFrame() {
-  framed = null; framedKey = "";
-  if (three && !open) three.renderer.domElement.classList.remove("on");
-}
-
 export async function openCloser({ rect, trigger } = {}) {
   if (open || opening) return;
   setupUI();
@@ -368,12 +328,11 @@ export async function openCloser({ rect, trigger } = {}) {
   }
   ui.status.textContent = ""; ui.retry.hidden = true;
   ui.dlg.classList.remove("no-gl", "loading");
-  const c = three.renderer.domElement, carried = c.parentNode !== ui.dlg && c.classList.contains("on");
+  const c = three.renderer.domElement;
   c.tabIndex = 0;
   if (c.parentNode !== ui.dlg) {
     c.classList.add("instant"); c.classList.remove("on");
     ui.dlg.querySelector(".cl-bg").after(c);
-    if (carried) ui.dlg.classList.add("live");
     requestAnimationFrame(() => requestAnimationFrame(() => c.classList.remove("instant")));
   }
   if (!open) ui.dlg.showModal();
@@ -399,9 +358,9 @@ export async function openCloser({ rect, trigger } = {}) {
   requestAnimationFrame(() => ui.dlg.classList.add("live"));
   if (HOLD_FRAME) { ui.dlg.classList.add("hold"); kick(); return; }
   // 2. the rest of the tour dissolves into the bench backdrop; 3. then the board rises and turns
-  setTimeout(() => open && ui.dlg.classList.add("in"), (carried ? 60 : 260) * SLOW);
+  setTimeout(() => open && ui.dlg.classList.add("in"), 260 * SLOW);
   flight = {
-    t0: performance.now() + (carried ? 160 : 420) * SLOW, dur: 1300 * SLOW, ease: easeIO, from: front, to: hero, mapFrom: startMap, mapTo: heroMap, exp: [EXP_PHOTO, EXP_BENCH],
+    t0: performance.now() + 420 * SLOW, dur: 1300 * SLOW, ease: easeIO, from: front, to: hero, mapFrom: startMap, mapTo: heroMap, exp: [EXP_PHOTO, EXP_BENCH],
     onFrame: (k) => { if (k > 0.35 && !ui.dlg.classList.contains("ready")) ui.dlg.classList.add("ready"); },
     done: () => { controls.target.copy(hero.t); controls.enabled = true; ui.dlg.classList.add("settled"); },
   };
@@ -441,8 +400,7 @@ export function closeCloser() {
     setMode("lift", false, true); setMode("signal", false, true); setMode("xray", false, true);
     select(null, true);
     returnFocus?.focus?.({ preventScroll: true });
-    if (framed && three) { const c = three.renderer.domElement; c.classList.add("instant", "on"); c.tabIndex = -1; ui.dlg.closest(".closer") && document.querySelector(".stage")?.append(c); renderOnFrame(); requestAnimationFrame(() => requestAnimationFrame(() => c.classList.remove("instant"))); }
-    else if (three) three.renderer.toneMappingExposure = EXP_BENCH;
+    if (three) three.renderer.toneMappingExposure = EXP_BENCH;
   };
   if (!three || reduce.matches || !fromRect || ui.dlg.classList.contains("no-gl")) { ui.dlg.classList.add("closing"); ui.dlg.classList.remove("ready", "in"); setTimeout(done, reduce.matches ? 200 : 260); return; }
   const { controls, camera } = three;
@@ -463,8 +421,8 @@ export function closeCloser() {
     t0: performance.now(), dur: 1050 * SLOW, ease: easeIO, from: now, to: front, mapFrom: heroMap, mapTo: endMap, exp: [three.renderer.toneMappingExposure, EXP_PHOTO],
     // the backdrop clears as the board lands, then the live board crossfades back into the photo
     onFrame: (k) => { if (k > 0.7) ui.dlg.classList.remove("in"); },
-    // back on the photo: stay live on the frame, or crossfade into the photo if the tour moved on
-    done: () => { if (framed) { done(); return; } ui.dlg.classList.remove("live"); setTimeout(done, 400 * SLOW); },
+    // back on the photo: the live board crossfades into it
+    done: () => { ui.dlg.classList.remove("live"); setTimeout(done, 400 * SLOW); },
   };
   kick();
 }
